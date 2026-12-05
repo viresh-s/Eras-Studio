@@ -1,4 +1,4 @@
-import React from 'react';
+
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
@@ -7,7 +7,7 @@ import { CorService } from '@/lib/services/corService';
 import CorLockedState from '@/components/features/cor/CorLockedState';
 import CorPageHeader from '@/components/features/cor/CorPageHeader';
 import CorApplicationTrackerClient from '@/components/features/cor/CorApplicationTrackerClient';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export const metadata = {
   title: 'Application Tracker | COR PRO | ErasStudio®',

@@ -1,7 +1,8 @@
-import { CorApplicationEvent, CorApplicationStatus } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
+import { CorApplicationEvent, CorApplicationStatus } from '../types';
 
-let eventsStore: CorApplicationEvent[] = [];
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
+
+const eventsStore: CorApplicationEvent[] = [];
 
 function mapEventFromSupabase(row: any): CorApplicationEvent {
   return {

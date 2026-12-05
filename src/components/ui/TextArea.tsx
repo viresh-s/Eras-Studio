@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef } from 'react';
-import type { TextareaHTMLAttributes } from 'react';
+import { TextareaHTMLAttributes } from 'react';
 
 interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;

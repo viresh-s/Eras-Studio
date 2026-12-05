@@ -1,7 +1,10 @@
-import React, { Suspense } from "react";
-import { artworksRepo, creatorsRepo } from "@/lib/data";
-import { ArtworksClient } from "./ArtworksClient";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Suspense } from 'react';
+
+import { artworksRepo, creatorsRepo } from '@/lib/data';
+
+import { ArtworksClient } from './ArtworksClient';
+
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export default async function ArtworksPage() {
   const [artworks, stats, creators] = await Promise.all([

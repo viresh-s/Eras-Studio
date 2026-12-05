@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Copy01Icon, Tick01Icon } from "@hugeicons/core-free-icons";
+import React, { useState } from 'react';
+
+import { HugeiconsIcon } from '@hugeicons/react';
+
+import { Copy01Icon, Tick01Icon } from '@hugeicons/core-free-icons';
 
 interface MaskedIdProps {
   id?: string | null;

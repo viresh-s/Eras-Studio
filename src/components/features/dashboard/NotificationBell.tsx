@@ -39,11 +39,9 @@ export default function NotificationBell() {
         .limit(20);
 
       if (!error && Array.isArray(data)) {
-        setNotifications((prev) => {
-          // Merge with persistent notice if exists
-          const combined = persistentNotice ? [persistentNotice, ...data.filter(n => n.id !== persistentNotice.id)] : data;
-          return combined;
-        });
+        setNotifications(() =>
+          persistentNotice ? [persistentNotice, ...data.filter((n) => n.id !== persistentNotice.id)] : data
+        );
         const unread = data.filter((n: any) => !n.is_read).length + (persistentNotice ? 1 : 0);
         setUnreadCount(unread);
       }

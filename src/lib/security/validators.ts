@@ -3,8 +3,10 @@
  * Compliant with OWASP ASVS Section V5 (Validation, Sanitization, and Encoding)
  */
 
-import { z } from "zod";
-import { ReportStatus } from "@/types/report";
+import { z } from 'zod';
+
+import { ReportStatus } from '@/types/report';
+
 export { REPORT_REASONS, ReportReasonSchema, type ReportStatus } from "@/types/report";
 
 export type Artwork = Record<string, any>;

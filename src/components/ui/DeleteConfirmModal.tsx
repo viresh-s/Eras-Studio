@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
+
 import { Trash2, X, Loader2 } from 'lucide-react';
 
 export interface DeleteConfirmModalProps {

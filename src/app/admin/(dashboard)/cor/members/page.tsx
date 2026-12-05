@@ -1,12 +1,7 @@
-import React from "react";
-import {
-  corMembersRepo,
-  corOpportunitiesRepo,
-  corRequestsRepo,
-  corApplicationsRepo,
-  safeAsync,
-} from "@/lib/data";
-import { CorMembersClient } from "./CorMembersClient";
+
+import { corMembersRepo, corOpportunitiesRepo, corRequestsRepo, corApplicationsRepo, safeAsync } from '@/lib/data';
+
+import { CorMembersClient } from './CorMembersClient';
 
 export const dynamic = "force-dynamic";
 

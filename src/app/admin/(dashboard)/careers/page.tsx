@@ -1,7 +1,9 @@
-import React from "react";
-import { requireAdminSession } from "@/lib/auth";
-import { careersRepo } from "@/lib/data/careers";
-import { CareersClient } from "./CareersClient";
+
+import { requireAdminSession } from '@/lib/auth';
+
+import { careersRepo } from '@/lib/data/careers';
+
+import { CareersClient } from './CareersClient';
 
 export const dynamic = "force-dynamic";
 

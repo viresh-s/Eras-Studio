@@ -85,6 +85,7 @@ const SUPPORTED_TYPES = new Set([
   'image/jpeg',
   'image/png',
   'image/webp',
+  'image/avif',
   'image/bmp',
   'image/gif',
   'image/tiff',
@@ -228,7 +229,7 @@ export async function compressImage(
   onProgress?.('decoding', 25);
   const originalWidth = img.naturalWidth;
   const originalHeight = img.naturalHeight;
-  const aspectRatio = originalWidth / originalHeight;
+  const aspectRatio = originalHeight > 0 ? originalWidth / originalHeight : 1;
 
   // Stage 3: Compress card resolution
   onProgress?.('compressing-card', 40);

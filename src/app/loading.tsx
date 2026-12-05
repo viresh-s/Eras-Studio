@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { Skeleton, ArtworkGridSkeleton } from '@/components/ui/Skeleton';
 
 export default function RootLoading() {

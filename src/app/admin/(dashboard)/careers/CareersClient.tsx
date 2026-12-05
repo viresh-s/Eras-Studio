@@ -1,59 +1,17 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import {
-  CareerOpportunity,
-  CareerOpportunityStatus,
-  CareerApplication,
-  CareerApplicationStatus,
-} from "@/lib/types";
-import {
-  Modal,
-  Button,
-  Badge,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Input,
-  Pagination,
-  EmptyState,
-  useToast,
-} from "@/components/ui";
-import TextArea from "@/components/ui/TextArea";
-import {
-  createCareerOpportunityAction,
-  updateCareerOpportunityAction,
-  deleteCareerOpportunityAction,
-  updateApplicationStatusAction,
-  updateApplicationNotesAction,
-  deleteCareerApplicationAction,
-} from "@/actions/careerActions";
-import {
-  Briefcase,
-  Users,
-  Plus,
-  Search,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Trash2,
-  Edit3,
-  ExternalLink,
-  FileText,
-  Calendar,
-  MapPin,
-  Building,
-  ArrowUpDown,
-  FileDown,
-  Layers,
-  Archive,
-  Eye,
-  X,
-  MessageSquare,
-} from "@/components/admin/icons";
+import { useState, useMemo } from 'react';
+
+import { CareerOpportunity, CareerOpportunityStatus, CareerApplication, CareerApplicationStatus } from '@/lib/types';
+
+import { Modal, Button, Badge, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Input, Pagination, EmptyState, useToast } from '@/components/ui';
+
+import TextArea from '@/components/ui/TextArea';
+
+import { createCareerOpportunityAction, updateCareerOpportunityAction, deleteCareerOpportunityAction, updateApplicationStatusAction, updateApplicationNotesAction, deleteCareerApplicationAction } from '@/actions/careerActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
+
+import { Briefcase, Users, Plus, Search, CheckCircle2, Clock, Trash2, Edit3, ExternalLink, MapPin, ArrowUpDown, FileDown, Archive, MessageSquare } from '@/components/admin/icons';
 
 interface CareersClientProps {
   initialStats: {
@@ -270,7 +228,7 @@ export function CareersClient({
         }
       }
     } catch (err: any) {
-      toast.error(err.message || "An error occurred.");
+      toast.error(getReadableClientError(err, "An error occurred."));
     } finally {
       setIsSubmittingOpp(false);
     }
@@ -413,7 +371,7 @@ export function CareersClient({
 
   // Filtered Opportunities
   const filteredOpportunities = useMemo(() => {
-    let result = opportunities.filter((o) => {
+    const result = opportunities.filter((o) => {
       if (oppStatusFilter !== "all" && o.status !== oppStatusFilter) return false;
       if (oppSearch.trim()) {
         const q = oppSearch.toLowerCase().trim();

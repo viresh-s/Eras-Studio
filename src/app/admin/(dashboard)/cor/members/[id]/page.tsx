@@ -1,15 +1,9 @@
-import React from "react";
-import { notFound } from "next/navigation";
-import {
-  corMembersRepo,
-  corRequestsRepo,
-  corApplicationsRepo,
-  corOpportunitiesRepo,
-  corNotesRepo,
-  corActivityRepo,
-  safeAsync,
-} from "@/lib/data";
-import { CorMemberDetailClient } from "./CorMemberDetailClient";
+
+import { notFound } from 'next/navigation';
+
+import { corMembersRepo, corRequestsRepo, corApplicationsRepo, corOpportunitiesRepo, corNotesRepo, corActivityRepo, safeAsync } from '@/lib/data';
+
+import { CorMemberDetailClient } from './CorMemberDetailClient';
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +36,7 @@ export default async function CorMemberDetailPage({ params }: MemberDetailPagePr
     safeAsync(corApplicationsRepo.getByMemberId(member.id), []),
     safeAsync(corOpportunitiesRepo.list({ status: "open" }), []),
     safeAsync(corNotesRepo.listForMember(member.id), []),
-    safeAsync(corActivityRepo.list(20, member.creatorId, member.id), []),
+    safeAsync(corActivityRepo.list(20, member.creatorId), []),
   ]);
 
   return (

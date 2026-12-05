@@ -1,8 +1,10 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useCallback } from "react";
-import type { AnimatedIconHandle, AnimatedIconProps } from "./types";
-import { motion, useAnimate } from "framer-motion";
+import { forwardRef, useImperativeHandle, useCallback } from 'react';
+
+import { AnimatedIconHandle, AnimatedIconProps } from './types';
+
+import { motion, useAnimate } from 'framer-motion';
 
 const SaveIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
   (

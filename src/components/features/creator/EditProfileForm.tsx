@@ -6,23 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import Link from 'next/link';
 import Image from 'next/image';
-import {
-  Save,
-  Eye,
-  Upload,
-  Camera,
-  Loader2,
-  ExternalLink,
-  CheckCircle2,
-  AlertCircle,
-  FolderArchive,
-  Trash2,
-  RefreshCw,
-  ChevronLeft,
-  ChevronRight,
-  Check,
-  UploadCloud,
-} from 'lucide-react';
+import { Save, Eye, Upload, Camera, Loader2, ExternalLink, CheckCircle2, AlertCircle, FolderArchive, Trash2, RefreshCw, ChevronLeft, ChevronRight, Check, UploadCloud } from 'lucide-react';
+
 import { updateProfile, updateProfileAvatar } from '@/actions/profileActions';
 import Input from '@/components/ui/Input';
 import SingleSelect from '@/components/ui/SingleSelect';
@@ -30,7 +15,8 @@ import TextArea from '@/components/ui/TextArea';
 import MultiSelect from '@/components/ui/MultiSelect';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import type { Profile } from '@/types/database';
+import { Profile } from '@/types/database';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 const artFormsOptions = [
   { value: 'Painting', label: 'Painting' },
@@ -1160,12 +1146,15 @@ export default function EditProfileForm({ userProfile }: { userProfile: Profile 
       const optimizedBlob = await optimizeAvatarFile(file);
       const uploadPayload = new File([optimizedBlob], 'avatar.webp', { type: 'image/webp' });
       const url = await uploadImage(uploadPayload, 'avatars', `${userProfile.id}/avatar.webp`);
-      await updateProfileAvatar(userProfile.id, url);
+      const avatarRes = await updateProfileAvatar(userProfile.id, url);
+      if (!avatarRes?.success) {
+        throw new Error(avatarRes?.error || 'Failed to save profile headshot');
+      }
       setAvatarPreview(url);
       setSuccessMsg('Profile headshot updated!');
       router.refresh();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to upload headshot');
+      setErrorMsg(getReadableClientError(err, 'Failed to upload headshot'));
       setAvatarPreview(userProfile.profile_pic_url || null);
     } finally {
       setIsUploadingAvatar(false);
@@ -1184,16 +1173,19 @@ export default function EditProfileForm({ userProfile }: { userProfile: Profile 
       setCoverPreview(URL.createObjectURL(file));
       const fileExt = file.name.split('.').pop();
       const url = await uploadImage(file, 'avatars', `${userProfile.id}/cover.${fileExt}`);
-      await updateProfile({
+      const coverRes = await updateProfile({
         userId: userProfile.id,
-        full_name: userProfile.full_name,
+        full_name: userProfile.full_name?.trim() || 'Artist',
         cover_image_url: url,
       });
+      if (!coverRes?.success) {
+        throw new Error(coverRes?.error || 'Failed to save cover image');
+      }
       setCoverPreview(url);
       setSuccessMsg('Cover image updated!');
       router.refresh();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to upload cover');
+      setErrorMsg(getReadableClientError(err, 'Failed to upload cover'));
       setCoverPreview(userProfile.cover_image_url || null);
     } finally {
       setIsUploadingCover(false);
@@ -1228,7 +1220,7 @@ export default function EditProfileForm({ userProfile }: { userProfile: Profile 
         finalProposal = customProposalText.trim() ? `Other: ${customProposalText.trim()}` : 'Other';
       }
 
-      await updateProfile({
+      const profileRes = await updateProfile({
         userId: userProfile.id,
         full_name: data.full_name,
         about_me: data.about_me,
@@ -1257,10 +1249,14 @@ export default function EditProfileForm({ userProfile }: { userProfile: Profile 
         },
       });
 
+      if (!profileRes?.success) {
+        throw new Error(profileRes?.error || 'Failed to update profile');
+      }
+
       setSuccessMsg('Creator profile and documents updated successfully!');
       router.refresh();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update profile');
+      setErrorMsg(getReadableClientError(err, 'Failed to update profile'));
     } finally {
       setIsLoading(false);
     }
@@ -1422,7 +1418,6 @@ export default function EditProfileForm({ userProfile }: { userProfile: Profile 
                   {completedCount} of {readinessItems.length} dossier requirements filled
                 </p>
               </div>
-
 
             </div>
 

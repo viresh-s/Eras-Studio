@@ -1,5 +1,6 @@
-import React from "react";
-import { FolderOpen } from "lucide-react";
+import React from 'react';
+
+import { FolderOpen } from 'lucide-react';
 
 export interface EmptyStateProps {
   icon?: React.ReactNode;

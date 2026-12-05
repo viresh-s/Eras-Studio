@@ -1,9 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import PurchasesClient, {
-  FormattedAcquisition,
-  SavedArtwork,
-} from '@/components/features/collector/PurchasesClient';
+import PurchasesClient, { FormattedAcquisition, SavedArtwork } from '@/components/features/collector/PurchasesClient';
 
 export const dynamic = 'force-dynamic';
 

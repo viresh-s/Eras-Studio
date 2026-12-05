@@ -1,36 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
-import {
-  CorOpportunity,
-  CorOpportunityStatus,
-  CorApplication,
-  CorMember,
-  CorApplicationStatus,
-} from "@/lib/types";
-import { CorOpportunityBadge, CorApplicationBadge } from "@/components/cor/CorStatusBadge";
-import { ApplyForMemberModal } from "@/components/cor/ApplyForMemberModal";
-import { rankMembersForOpportunity } from "@/lib/data/cor-matching";
-import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui";
-import {
-  updateCorApplicationStatusAction,
-  updateCorOpportunityAction,
-} from "@/app/admin/actions";
-import {
-  ArrowLeft01Icon,
-  Briefcase01Icon,
-  SentIcon,
-  StarIcon,
-  ArrowUpRight01Icon,
-  CheckmarkCircle01Icon,
-  Calendar01Icon,
-  Building01Icon,
-  Location01Icon,
-  Clock01Icon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { useState } from 'react';
+
+import Link from 'next/link';
+
+import { CorOpportunity, CorOpportunityStatus, CorApplication, CorMember, CorApplicationStatus } from '@/lib/types';
+
+import { CorOpportunityBadge } from '@/components/cor/CorStatusBadge';
+
+import { ApplyForMemberModal } from '@/components/cor/ApplyForMemberModal';
+
+import { rankMembersForOpportunity } from '@/lib/data/cor-matching';
+
+import { useToast } from '@/components/ui';
+
+import { updateCorApplicationStatusAction, updateCorOpportunityAction } from '@/app/admin/actions';
+
+import { ArrowLeft01Icon, SentIcon, StarIcon, ArrowUpRight01Icon, CheckmarkCircle01Icon, Building01Icon, Location01Icon } from '@hugeicons/core-free-icons';
+
+import { HugeiconsIcon } from '@hugeicons/react';
 
 interface CorOpportunityDetailClientProps {
   opportunity: CorOpportunity;

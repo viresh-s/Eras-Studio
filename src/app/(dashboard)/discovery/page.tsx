@@ -1,15 +1,14 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
-import { Search, SlidersHorizontal, X, Check, RotateCcw } from 'lucide-react';
+import { Search, SlidersHorizontal, X, RotateCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { createChatSession } from '@/actions/chatActions';
 import { fetchRankedDiscoveryArtworksAction, fetchTopCreatorsAction } from '@/actions/rankingActions';
 import TopCreatorsRow from '@/components/features/discovery/TopCreatorsRow';
-import type { RankedCreator } from '@/lib/services/rankingService';
+import { RankedCreator } from '@/lib/services/rankingService';
+
 import { PROTECTED_CONTAINER_CLASS, PROTECTED_IMAGE_CLASS } from '@/lib/media/assetProtection';
 import { ArtworkGridSkeleton } from '@/components/ui/Skeleton';
 
@@ -104,7 +103,6 @@ function MasonryColumns({
 }
 
 export default function BrowsePage() {
-  const router = useRouter();
   const [artworks, setArtworks] = useState<ArtworkItem[]>(() => cachedDefaultArtworks || []);
   const [searchQuery, setSearchQuery] = useState('');
   const [artTypeFilter, setArtTypeFilter] = useState('');
@@ -114,36 +112,14 @@ export default function BrowsePage() {
   const [isLoading, setIsLoading] = useState(() => !cachedDefaultArtworks || cachedDefaultArtworks.length === 0);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(() => cachedHasMore);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [requestedArtworkIds, setRequestedArtworkIds] = useState<Set<string>>(new Set());
   const [topCreators, setTopCreators] = useState<RankedCreator[]>([]);
   const [isLoadingCreators, setIsLoadingCreators] = useState(false);
-
-  // Modal State for "Price on request"
-  const [selectedArtworkForPrice, setSelectedArtworkForPrice] = useState<ArtworkItem | null>(null);
-  const [priceRequestMessage, setPriceRequestMessage] = useState('');
-  const [isSendingRequest, setIsSendingRequest] = useState(false);
-  const [requestSuccessMessage, setRequestSuccessMessage] = useState<string | null>(null);
 
   const ITEMS_PER_PAGE = 16;
   const isInitialMount = useRef(true);
 
-  // Load user, previous requests, and dynamic top creators on mount
+  // Load dynamic top creators on mount
   useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      setCurrentUser(user);
-      if (user) {
-        const { data: userChats } = await supabase
-          .from('inquiries_chats')
-          .select('artwork_id')
-          .eq('guest_id', user.id);
-        if (userChats) {
-          setRequestedArtworkIds(new Set(userChats.map((c: any) => c.artwork_id)));
-        }
-      }
-    });
-
     // Real-time Top Creators Ranking (cached after first fetch)
     setIsLoadingCreators(true);
     fetchTopCreatorsAction(10)
@@ -152,7 +128,7 @@ export default function BrowsePage() {
       .finally(() => setIsLoadingCreators(false));
   }, []);
 
-  const fetchArtworks = async (targetPage = 1, isReset = false) => {
+  const fetchArtworks = useCallback(async (targetPage = 1, isReset = false) => {
     // Only show skeleton spinner if we don't have items to display
     if (isReset && (!cachedDefaultArtworks || cachedDefaultArtworks.length === 0)) {
       setIsLoading(true);
@@ -312,7 +288,7 @@ export default function BrowsePage() {
       setHasMore(calculatedHasMore);
     }
     setIsLoading(false);
-  };
+  }, [searchQuery, artTypeFilter, sortBy, priceFilter]);
 
   // Fetch when page changes or filters change (without duplicate mount triggers)
   useEffect(() => {
@@ -324,58 +300,12 @@ export default function BrowsePage() {
 
     setPage(1);
     fetchArtworks(1, true);
-  }, [searchQuery, artTypeFilter, sortBy, priceFilter]);
+  }, [fetchArtworks]);
 
   const handleLoadMore = () => {
     const nextPage = page + 1;
     setPage(nextPage);
     fetchArtworks(nextPage, false);
-  };
-
-  const handleOpenPriceRequest = (artwork: ArtworkItem) => {
-    if (!currentUser) {
-      router.push(`/login?returnUrl=/artwork/${artwork.id}`);
-      return;
-    }
-
-    // If own artwork, navigate to it instead
-    if (currentUser.id === artwork.creator_id) {
-      router.push(`/artwork/${artwork.id}`);
-      return;
-    }
-
-    setSelectedArtworkForPrice(artwork);
-    setPriceRequestMessage(
-      `Hello, I would like to request the price and acquisition details for "${artwork.title}".`
-    );
-    setRequestSuccessMessage(null);
-  };
-
-  const handleSendPriceRequest = async () => {
-    if (!selectedArtworkForPrice || !currentUser) return;
-    setIsSendingRequest(true);
-
-    try {
-      await createChatSession(
-        selectedArtworkForPrice.id,
-        currentUser.id,
-        selectedArtworkForPrice.creator_id,
-        priceRequestMessage.trim() || `Hello, I would like to request the price for "${selectedArtworkForPrice.title}".`
-      );
-
-      // Add to requested Set
-      setRequestedArtworkIds(prev => new Set(prev).add(selectedArtworkForPrice.id));
-      setRequestSuccessMessage('Your price request has been sent to the creator!');
-
-      setTimeout(() => {
-        setSelectedArtworkForPrice(null);
-        setRequestSuccessMessage(null);
-      }, 1500);
-    } catch (err: any) {
-      console.error('Failed to send price request:', err);
-    } finally {
-      setIsSendingRequest(false);
-    }
   };
 
   const activeFilterCount = (artTypeFilter ? 1 : 0) + (priceFilter !== 'all' ? 1 : 0) + (sortBy !== 'recommended' ? 1 : 0);
@@ -766,96 +696,6 @@ export default function BrowsePage() {
         )}
       </div>
 
-      {/* ========================================================================= */}
-      {/* 6. PRICE ON REQUEST MODAL                                                 */}
-      {/* ========================================================================= */}
-      {selectedArtworkForPrice && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141413]/40 backdrop-blur-xs animate-in fade-in duration-200"
-          onClick={() => setSelectedArtworkForPrice(null)}
-        >
-          <div
-            className="bg-white rounded-3xl border border-[#E8E8E3] shadow-2xl w-full max-w-md overflow-hidden transform animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
-                  <img
-                    src={selectedArtworkForPrice.image_url}
-                    alt={selectedArtworkForPrice.title}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-[#141413] leading-tight">Request Price</h3>
-                  <p className="text-xs text-gray-500 truncate max-w-[220px]">
-                    {selectedArtworkForPrice.title} • {selectedArtworkForPrice.artist_name || selectedArtworkForPrice.profiles?.full_name}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setSelectedArtworkForPrice(null)}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors cursor-pointer"
-                aria-label="Close dialog"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Modal Content */}
-            <div className="p-6">
-              {requestSuccessMessage ? (
-                <div className="py-6 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-                    <Check size={24} />
-                  </div>
-                  <p className="text-sm font-bold text-gray-900">{requestSuccessMessage}</p>
-                  <p className="text-xs text-gray-500">
-                    A conversation has been created in your messages with the creator.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  <label className="block text-xs font-bold text-gray-900 mb-2 uppercase tracking-wide">
-                    Price Inquiry Message
-                  </label>
-                  <textarea
-                    value={priceRequestMessage}
-                    onChange={(e) => setPriceRequestMessage(e.target.value)}
-                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#141413]/10 focus:border-[#141413] focus:bg-white transition-all resize-none mb-2"
-                    rows={4}
-                    placeholder="Ask about pricing, dimensions, and acquisition details..."
-                  />
-                  <p className="text-xs text-gray-500 mb-6">
-                    This inquiry will start a conversation with the creator directly in your Messages.
-                  </p>
-
-                  <div className="flex items-center justify-end gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedArtworkForPrice(null)}
-                      disabled={isSendingRequest}
-                      className="px-5 py-2.5 text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSendPriceRequest}
-                      disabled={isSendingRequest || !priceRequestMessage.trim()}
-                      className="px-6 py-2.5 bg-[#141413] text-white rounded-full text-xs font-semibold hover:bg-black transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
-                    >
-                      {isSendingRequest ? 'Sending...' : 'Send Price Request →'}
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

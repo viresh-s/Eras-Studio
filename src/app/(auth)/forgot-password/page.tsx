@@ -4,16 +4,11 @@ import { useState, useEffect, useMemo, useRef, Suspense, memo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  Eye,
-  EyeOff,
-  CheckCircle2,
-  ArrowLeft,
-  RefreshCw,
-  Lock,
-} from 'lucide-react';
+import { Eye, EyeOff, CheckCircle2, ArrowLeft, RefreshCw, Lock } from 'lucide-react';
+
 import { createClient } from '@/lib/supabase/client';
 import { sendPasswordResetOtp, updateUserPassword } from '@/actions/authActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 type Step = 'email' | 'otp' | 'password' | 'success';
 
@@ -382,8 +377,7 @@ function ForgotPasswordContent() {
       setInfoMessage(`We've sent password reset instructions to ${trimmedEmail}`);
       setStep('otp');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to send password reset request. Please try again.';
-      setError(msg);
+      setError(getReadableClientError(err, 'Failed to send password reset request. Please try again.'));
     } finally {
       setIsSendingEmail(false);
     }
@@ -408,8 +402,7 @@ function ForgotPasswordContent() {
 
       setInfoMessage('A new reset link and verification code have been sent to your email.');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to resend. Please try again.';
-      setError(msg);
+      setError(getReadableClientError(err, 'Failed to resend. Please try again.'));
     }
   };
 
@@ -476,8 +469,7 @@ function ForgotPasswordContent() {
       setStep('password');
       setInfoMessage('Verification successful! Now set your new password.');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Verification failed. Please check the code.';
-      setError(msg);
+      setError(getReadableClientError(err, 'Verification failed. Please check the code.'));
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -543,8 +535,7 @@ function ForgotPasswordContent() {
 
       setStep('success');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'An error occurred while updating your password';
-      setError(msg);
+      setError(getReadableClientError(err, 'An error occurred while updating your password'));
     } finally {
       setIsSavingPassword(false);
     }

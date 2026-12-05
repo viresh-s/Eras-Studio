@@ -1,5 +1,6 @@
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
-import { CollectorArtworkInterest } from "../types";
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
+
+import { CollectorArtworkInterest } from '../types';
 
 export interface InquiryChat {
   id: string;
@@ -25,8 +26,8 @@ export interface InquiryMessage {
   createdAt: string;
 }
 
-let fallbackChatsStore: InquiryChat[] = [];
-let fallbackMessagesStore: InquiryMessage[] = [];
+const fallbackChatsStore: InquiryChat[] = [];
+const fallbackMessagesStore: InquiryMessage[] = [];
 
 function mapInterestFromSupabase(row: any, collectorId: string): CollectorArtworkInterest {
   const art = row.artworks || {};

@@ -1,13 +1,8 @@
 "use server";
 
-import { requireAdminSession } from "@/lib/auth";
-import {
-  creatorsRepo,
-  artworksRepo,
-  reportsRepo,
-  corRequestsRepo,
-  corApplicationsRepo,
-} from "@/lib/data";
+import { requireAdminSession } from '@/lib/auth';
+
+import { creatorsRepo, artworksRepo, reportsRepo, corRequestsRepo, corApplicationsRepo } from '@/lib/data';
 
 export interface SidebarCounts {
   creators: number;

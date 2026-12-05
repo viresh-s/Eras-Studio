@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { FileText, Loader2, Check, AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
+import { useState, useEffect } from 'react';
+
+import { FileText, Loader2, Check, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+
+import { Modal } from '@/components/ui/Modal';
+
+import { Button } from '@/components/ui/Button';
 
 type PeriodType = "7d" | "30d" | "3m" | "1y" | "custom";
 

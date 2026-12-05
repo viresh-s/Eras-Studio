@@ -1,11 +1,4 @@
-import {
-  usersRepo,
-  creatorsRepo,
-  artworksRepo,
-  corRepo,
-  applicationsRepo,
-} from "@/lib/data";
-import { User, Creator, Artwork, CorMember, Application } from "@/lib/types";
+import { usersRepo, creatorsRepo, artworksRepo, corRepo, applicationsRepo } from '@/lib/data';
 
 export interface PeriodFilter {
   period: "7d" | "30d" | "3m" | "1y" | "custom";

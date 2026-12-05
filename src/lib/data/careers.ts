@@ -1,12 +1,6 @@
-import {
-  CareerOpportunity,
-  CareerOpportunityFilters,
-  CareerOpportunityStatus,
-  CareerApplication,
-  CareerApplicationFilters,
-  CareerApplicationStatus,
-} from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
+import { CareerOpportunity, CareerOpportunityFilters, CareerOpportunityStatus, CareerApplication, CareerApplicationFilters, CareerApplicationStatus } from '../types';
+
+import { getSupabaseAdmin } from '../supabase/server';
 
 // In-memory fallback stores
 let opportunitiesStore: CareerOpportunity[] = [

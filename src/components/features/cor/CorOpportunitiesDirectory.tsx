@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import Link from 'next/link';
-import { Search, Filter, Briefcase, ArrowLeft } from 'lucide-react';
-import type { CorOpportunity } from '@/types/cor';
+import { useState, useMemo } from 'react';
+
+import { Search, Briefcase } from 'lucide-react';
+
+import { CorOpportunity } from '@/types/cor';
+
 import CorOpportunityCard from './CorOpportunityCard';
 
 interface CorOpportunitiesDirectoryProps {

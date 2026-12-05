@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toggleSaveArtwork } from '@/actions/saveArtworkActions';
 import { useRouter } from 'next/navigation';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 interface SaveArtworkButtonProps {
   artworkId: string;
@@ -13,6 +14,7 @@ interface SaveArtworkButtonProps {
 export default function SaveArtworkButton({ artworkId, initialIsSaved, userId }: SaveArtworkButtonProps) {
   const [isPending, startTransition] = useTransition();
   const [isSaved, setIsSaved] = useState(initialIsSaved);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const router = useRouter();
 
   const handleToggle = () => {
@@ -20,35 +22,58 @@ export default function SaveArtworkButton({ artworkId, initialIsSaved, userId }:
       router.push('/login');
       return;
     }
-    
-    // Optimistic UI update
-    const newIsSaved = !isSaved;
+
+    setSaveError(null);
+    const previousSaved = isSaved;
+    const newIsSaved = !previousSaved;
     setIsSaved(newIsSaved);
 
     startTransition(async () => {
       try {
-        await toggleSaveArtwork(artworkId, isSaved);
+        const res = await toggleSaveArtwork(artworkId, previousSaved);
+        if (!res?.success) {
+          setIsSaved(previousSaved);
+          setSaveError(res?.error || 'Could not update saved artwork right now.');
+        }
       } catch (error) {
-        // Revert on error
         console.error('Failed to toggle save state', error);
-        setIsSaved(isSaved);
-        alert('Could not save artwork. Ensure the saved_artworks table exists in your database.');
+        setIsSaved(previousSaved);
+        setSaveError(getReadableClientError(error, 'Could not update saved artwork right now.'));
       }
     });
   };
 
   return (
-    <button
-      onClick={handleToggle}
-      disabled={isPending}
-      className={`px-5 py-2.5 rounded-full text-xs font-medium transition-colors shadow-2xs flex items-center gap-2 cursor-pointer ${
-        isSaved
-          ? 'bg-[#141413] text-white hover:bg-black'
-          : 'btn-gradient-border-hover'
-      }`}
-      style={{ fontFamily: "var(--font-poppins), 'Poppins', sans-serif" }}
-    >
-      <span>{isSaved ? 'Saved' : 'Save Artwork'}</span>
-    </button>
+    <>
+      <button
+        onClick={handleToggle}
+        disabled={isPending}
+        className={`px-5 py-2.5 rounded-full text-xs font-medium transition-colors shadow-2xs flex items-center gap-2 cursor-pointer ${
+          isSaved
+            ? 'bg-[#141413] text-white hover:bg-black'
+            : 'btn-gradient-border-hover'
+        }`}
+        style={{ fontFamily: "var(--font-poppins), 'Poppins', sans-serif" }}
+      >
+        <span>{isSaved ? 'Saved' : 'Save Artwork'}</span>
+      </button>
+
+      {saveError && (
+        <div
+          role="alert"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700 shadow-lg"
+        >
+          <span>{saveError}</span>
+          <button
+            type="button"
+            onClick={() => setSaveError(null)}
+            className="rounded-md px-1 font-semibold hover:bg-red-100 cursor-pointer"
+            aria-label="Dismiss error"
+          >
+            ×
+          </button>
+        </div>
+      )}
+    </>
   );
 }

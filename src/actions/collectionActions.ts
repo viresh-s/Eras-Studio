@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { sanitizeText } from '@/lib/security/validators';
+import { sanitizeText, sanitizeClientError } from '@/lib/security/validators';
 
 export interface CollectionItem {
   id: string;
@@ -47,78 +47,82 @@ function getAdminClient() {
  * Get all collections for a specific creator, enriched with artwork counts
  */
 export async function getCreatorCollections(creatorId?: string): Promise<CollectionItem[]> {
-  const supabase = await createClient();
-  let targetId = creatorId;
-
-  if (!targetId) {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return [];
-    targetId = user.id;
-  }
-
-  const adminClient = getAdminClient();
-  const dbClient = adminClient || supabase;
-
   try {
-    // 1. Attempt query from collections table
-    const { data: collections, error } = await dbClient
-      .from('collections')
-      .select('*')
-      .eq('creator_id', targetId)
-      .order('created_at', { ascending: false });
+    const supabase = await createClient();
+    let targetId = creatorId;
 
-    if (!error && collections) {
-      const collectionIds = collections.map((c) => c.id).filter(Boolean);
-
-      // Query real-time collection_views and saved_collections
-      const viewsMap = new Map<string, number>();
-      const likesMap = new Map<string, number>();
-
-      if (collectionIds.length > 0) {
-        try {
-          const [viewsRes, likesRes] = await Promise.all([
-            (dbClient as any).from('collection_views').select('collection_id').in('collection_id', collectionIds),
-            (dbClient as any).from('saved_collections').select('collection_id').in('collection_id', collectionIds),
-          ]);
-          ((viewsRes?.data as any[]) || []).forEach((v) => {
-            if (v?.collection_id) viewsMap.set(v.collection_id, (viewsMap.get(v.collection_id) || 0) + 1);
-          });
-          ((likesRes?.data as any[]) || []).forEach((l) => {
-            if (l?.collection_id) likesMap.set(l.collection_id, (likesMap.get(l.collection_id) || 0) + 1);
-          });
-        } catch {
-          // Non-blocking fallback if log tables are not yet created
-        }
-      }
-
-      // Fetch artworks count per collection
-      const { data: artworks } = await dbClient
-        .from('artworks')
-        .select('id, collection_id, collection, image_url')
-        .eq('creator_id', targetId);
-
-      const items: CollectionItem[] = collections.map((col: any) => {
-        const matchingArtworks = (artworks || []).filter(
-          (a) => a.collection_id === col.id || (a.collection && a.collection.trim().toLowerCase() === col.title.trim().toLowerCase())
-        );
-        const autoCover = col.cover_image_url || matchingArtworks[0]?.image_url || null;
-        return {
-          ...col,
-          cover_image_url: autoCover,
-          artwork_count: matchingArtworks.length,
-          likes_count: col.likes_count ?? likesMap.get(col.id) ?? 0,
-          views_count: col.views_count ?? viewsMap.get(col.id) ?? 0,
-        };
-      });
-
-      return items;
+    if (!targetId) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return [];
+      targetId = user.id;
     }
-  } catch (err) {
-    console.warn('collections table query failed, falling back to text collections:', err);
-  }
 
-  // 2. Graceful Fallback: extract distinct text collections from artworks table
-  try {
+    const adminClient = getAdminClient();
+    const dbClient = adminClient || supabase;
+
+    try {
+      // 1. Attempt query from collections table
+      const { data: collections, error } = await dbClient
+        .from('collections')
+        .select('*')
+        .eq('creator_id', targetId)
+        .order('created_at', { ascending: false });
+
+      if (!error && collections) {
+        const collectionIds = collections.map((c) => c.id).filter(Boolean);
+
+        // Query real-time collection_views and saved_collections
+        const viewsMap = new Map<string, number>();
+        const likesMap = new Map<string, number>();
+
+        if (collectionIds.length > 0) {
+          try {
+            const [viewsRes, likesRes] = await Promise.all([
+              (dbClient as any).from('collection_views').select('collection_id').in('collection_id', collectionIds),
+              (dbClient as any).from('saved_collections').select('collection_id').in('collection_id', collectionIds),
+            ]);
+            ((viewsRes?.data as any[]) || []).forEach((v) => {
+              if (v?.collection_id) viewsMap.set(v.collection_id, (viewsMap.get(v.collection_id) || 0) + 1);
+            });
+            ((likesRes?.data as any[]) || []).forEach((l) => {
+              if (l?.collection_id) likesMap.set(l.collection_id, (likesMap.get(l.collection_id) || 0) + 1);
+            });
+          } catch {
+            // Non-blocking fallback if log tables are not yet created
+          }
+        }
+
+        // Fetch artworks count per collection
+        const { data: artworks } = await dbClient
+          .from('artworks')
+          .select('id, collection_id, collection, image_url')
+          .eq('creator_id', targetId);
+
+        const items: CollectionItem[] = collections.map((col: any) => {
+          const matchingArtworks = (artworks || []).filter(
+            (a) =>
+              a.collection_id === col.id ||
+              (a.collection && a.collection.trim().toLowerCase() === col.title.trim().toLowerCase())
+          );
+          const autoCover = col.cover_image_url || matchingArtworks[0]?.image_url || null;
+          return {
+            ...col,
+            cover_image_url: autoCover,
+            artwork_count: matchingArtworks.length,
+            likes_count: col.likes_count ?? likesMap.get(col.id) ?? 0,
+            views_count: col.views_count ?? viewsMap.get(col.id) ?? 0,
+          };
+        });
+
+        return items;
+      }
+    } catch (err) {
+      console.warn('collections table query failed, falling back to text collections:', err);
+    }
+
+    // 2. Graceful Fallback: extract distinct text collections from artworks table
     const { data: artworks } = await dbClient
       .from('artworks')
       .select('id, collection, image_url, created_at')
@@ -137,7 +141,7 @@ export async function getCreatorCollections(creatorId?: string): Promise<Collect
     }
 
     return Object.entries(grouped).map(([title, info]) => ({
-      id: title, // Use title as synthetic ID when table is pending
+      id: title,
       creator_id: targetId!,
       title,
       description: null,
@@ -162,39 +166,67 @@ export async function createCollection(input: {
   cover_image_url?: string | null;
   is_published?: boolean;
 }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: 'Unauthorized. Please sign in.' };
-  }
-
-  const parsed = CreateCollectionSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0]?.message || 'Invalid collection input' };
-  }
-
-  const sanitizedTitle = sanitizeText(parsed.data.title.trim(), 100);
-  const sanitizedDesc = parsed.data.description ? sanitizeText(parsed.data.description.trim(), 1000) : null;
-
-  const adminClient = getAdminClient();
-  const dbClient = adminClient || supabase;
-
   try {
-    const { data: collection, error } = await dbClient
-      .from('collections')
-      .insert({
-        creator_id: user.id,
-        title: sanitizedTitle,
-        description: sanitizedDesc,
-        cover_image_url: parsed.data.cover_image_url || null,
-        is_published: parsed.data.is_published ?? true,
-      })
-      .select('*')
-      .single();
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-    if (error) {
-      // If table does not exist, return a fallback synthetic collection object
+    if (!user) {
+      return { success: false, error: 'Unauthorized. Please sign in.' };
+    }
+
+    const parsed = CreateCollectionSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: (parsed.error.issues || [])[0]?.message || 'Invalid collection input',
+      };
+    }
+
+    const sanitizedTitle = sanitizeText(parsed.data.title.trim(), 100);
+    const sanitizedDesc = parsed.data.description
+      ? sanitizeText(parsed.data.description.trim(), 1000)
+      : null;
+
+    const adminClient = getAdminClient();
+    const dbClient = adminClient || supabase;
+
+    try {
+      const { data: collection, error } = await dbClient
+        .from('collections')
+        .insert({
+          creator_id: user.id,
+          title: sanitizedTitle,
+          description: sanitizedDesc,
+          cover_image_url: parsed.data.cover_image_url || null,
+          is_published: parsed.data.is_published ?? true,
+        })
+        .select('*')
+        .single();
+
+      if (error) {
+        return {
+          success: true,
+          collection: {
+            id: sanitizedTitle,
+            creator_id: user.id,
+            title: sanitizedTitle,
+            description: sanitizedDesc,
+            cover_image_url: parsed.data.cover_image_url || null,
+            is_published: true,
+            created_at: new Date().toISOString(),
+            artwork_count: 0,
+          },
+        };
+      }
+
+      revalidatePath('/portfolio');
+      revalidatePath('/portfolio/collections');
+      revalidatePath(`/artist/${user.id}`);
+
+      return { success: true, collection };
+    } catch {
       return {
         success: true,
         collection: {
@@ -209,25 +241,11 @@ export async function createCollection(input: {
         },
       };
     }
-
-    revalidatePath('/portfolio');
-    revalidatePath('/portfolio/collections');
-    revalidatePath(`/artist/${user.id}`);
-
-    return { success: true, collection };
-  } catch (err: any) {
+  } catch (err) {
+    console.error('createCollection error:', err);
     return {
-      success: true,
-      collection: {
-        id: sanitizedTitle,
-        creator_id: user.id,
-        title: sanitizedTitle,
-        description: sanitizedDesc,
-        cover_image_url: parsed.data.cover_image_url || null,
-        is_published: true,
-        created_at: new Date().toISOString(),
-        artwork_count: 0,
-      },
+      success: false,
+      error: sanitizeClientError(err, 'Failed to create collection.'),
     };
   }
 }
@@ -244,36 +262,40 @@ export async function updateCollection(
     is_published?: boolean;
   }
 ) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: 'Unauthorized.' };
-  }
-
-  const parsed = UpdateCollectionSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0]?.message || 'Invalid input' };
-  }
-
-  const updateData: any = { updated_at: new Date().toISOString() };
-  if (parsed.data.title !== undefined) {
-    updateData.title = sanitizeText(parsed.data.title.trim(), 100);
-  }
-  if (parsed.data.description !== undefined) {
-    updateData.description = parsed.data.description ? sanitizeText(parsed.data.description.trim(), 1000) : null;
-  }
-  if (parsed.data.cover_image_url !== undefined) {
-    updateData.cover_image_url = parsed.data.cover_image_url || null;
-  }
-  if (parsed.data.is_published !== undefined) {
-    updateData.is_published = parsed.data.is_published;
-  }
-
-  const adminClient = getAdminClient();
-  const dbClient = adminClient || supabase;
-
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { success: false, error: 'Unauthorized.' };
+    }
+
+    const parsed = UpdateCollectionSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: (parsed.error.issues || [])[0]?.message || 'Invalid input' };
+    }
+
+    const updateData: any = { updated_at: new Date().toISOString() };
+    if (parsed.data.title !== undefined) {
+      updateData.title = sanitizeText(parsed.data.title.trim(), 100);
+    }
+    if (parsed.data.description !== undefined) {
+      updateData.description = parsed.data.description
+        ? sanitizeText(parsed.data.description.trim(), 1000)
+        : null;
+    }
+    if (parsed.data.cover_image_url !== undefined) {
+      updateData.cover_image_url = parsed.data.cover_image_url || null;
+    }
+    if (parsed.data.is_published !== undefined) {
+      updateData.is_published = parsed.data.is_published;
+    }
+
+    const adminClient = getAdminClient();
+    const dbClient = adminClient || supabase;
+
     const { data: updated, error } = await dbClient
       .from('collections')
       .update(updateData)
@@ -283,10 +305,9 @@ export async function updateCollection(
       .single();
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: sanitizeClientError(error, 'Update failed.') };
     }
 
-    // If title was updated, also update artworks with matching collection_id or name
     if (updateData.title) {
       await dbClient
         .from('artworks')
@@ -300,8 +321,9 @@ export async function updateCollection(
     revalidatePath(`/artist/${user.id}`);
 
     return { success: true, collection: updated };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Update failed' };
+  } catch (err) {
+    console.error('updateCollection error:', err);
+    return { success: false, error: sanitizeClientError(err, 'Update failed.') };
   }
 }
 
@@ -309,17 +331,19 @@ export async function updateCollection(
  * Delete a collection
  */
 export async function deleteCollection(id: string) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: 'Unauthorized.' };
-  }
-
-  const adminClient = getAdminClient();
-  const dbClient = adminClient || supabase;
-
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { success: false, error: 'Unauthorized.' };
+    }
+
+    const adminClient = getAdminClient();
+    const dbClient = adminClient || supabase;
+
     // 1. Disassociate artworks
     await dbClient
       .from('artworks')
@@ -335,7 +359,7 @@ export async function deleteCollection(id: string) {
       .eq('creator_id', user.id);
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: sanitizeClientError(error, 'Delete failed.') };
     }
 
     revalidatePath('/portfolio');
@@ -343,8 +367,9 @@ export async function deleteCollection(id: string) {
     revalidatePath(`/artist/${user.id}`);
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Delete failed' };
+  } catch (err) {
+    console.error('deleteCollection error:', err);
+    return { success: false, error: sanitizeClientError(err, 'Delete failed.') };
   }
 }
 
@@ -356,20 +381,21 @@ export async function assignArtworkToCollection(
   collectionId: string | null,
   collectionTitle?: string | null
 ) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: 'Unauthorized.' };
-  }
-
-  const adminClient = getAdminClient();
-  const dbClient = adminClient || supabase;
-
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { success: false, error: 'Unauthorized.' };
+    }
+
+    const adminClient = getAdminClient();
+    const dbClient = adminClient || supabase;
+
     let resolvedTitle = collectionTitle || null;
 
-    // If collectionId is given and not a synthetic ID, look up its title
     if (collectionId && collectionId.length > 30) {
       const { data: col } = await dbClient
         .from('collections')
@@ -392,7 +418,6 @@ export async function assignArtworkToCollection(
       .eq('creator_id', user.id);
 
     if (error) {
-      // If collection_id column does not exist yet, update collection text
       await dbClient
         .from('artworks')
         .update({
@@ -407,8 +432,8 @@ export async function assignArtworkToCollection(
     revalidatePath(`/artist/${user.id}`);
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Failed to assign collection' };
+  } catch (err) {
+    console.error('assignArtworkToCollection error:', err);
+    return { success: false, error: sanitizeClientError(err, 'Failed to assign collection.') };
   }
 }
-

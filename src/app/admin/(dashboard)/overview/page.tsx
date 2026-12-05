@@ -1,24 +1,21 @@
-import React from "react";
-import Link from "next/link";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, CheckmarkCircle01Icon } from "@hugeicons/core-free-icons";
-import {
-  ArtworksIcon,
-  CreatorsIcon,
-  ApplicationsIcon,
-  UsersIcon,
-} from "@/components/admin/icons";
-import {
-  usersRepo,
-  creatorsRepo,
-  artworksRepo,
-  corRepo,
-  applicationsRepo,
-} from "@/lib/data";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { GenerateReportButton } from "@/components/reports/GenerateReportButton";
+
+import Link from 'next/link';
+
+import { HugeiconsIcon } from '@hugeicons/react';
+
+import { ArrowRight01Icon, CheckmarkCircle01Icon } from '@hugeicons/core-free-icons';
+
+import { ArtworksIcon, CreatorsIcon, ApplicationsIcon, UsersIcon } from '@/components/admin/icons';
+
+import { usersRepo, creatorsRepo, artworksRepo, corRepo, applicationsRepo } from '@/lib/data';
+
+import { Card } from '@/components/ui/Card';
+
+import { Badge } from '@/components/ui/Badge';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import { GenerateReportButton } from '@/components/reports/GenerateReportButton';
 
 function formatDate(dateStr: string): string {
   try {

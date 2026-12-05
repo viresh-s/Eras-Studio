@@ -1,7 +1,8 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { headers } from 'next/headers';
-import type { Profile } from '@/types/database';
+import { Profile } from '@/types/database';
+
 import { securityLogger } from './logger';
 
 export interface AuthenticatedContext {

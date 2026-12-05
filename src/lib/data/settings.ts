@@ -1,5 +1,6 @@
-import { PlatformSettings, SettingsAuditLog } from "../types";
-import { getSupabaseAdmin } from "../supabase/server";
+import { PlatformSettings, SettingsAuditLog } from '../types';
+
+import { getSupabaseAdmin } from '../supabase/server';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   id: "default",

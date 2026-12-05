@@ -7,7 +7,8 @@ import { updateProfile, updateProfileAvatar } from '@/actions/profileActions';
 import { Camera, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
-import type { Profile } from '@/types/database';
+import { Profile } from '@/types/database';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 interface CollectorProfileFormProps {
   profile: Profile;
@@ -124,12 +125,15 @@ export default function CollectorProfileForm({ profile, email }: CollectorProfil
       const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(fileName);
       const newAvatarUrl = `${urlData.publicUrl}?t=${Date.now()}`;
 
-      await updateProfileAvatar(profile.id, newAvatarUrl);
+      const avatarRes = await updateProfileAvatar(profile.id, newAvatarUrl);
+      if (!avatarRes?.success) {
+        throw new Error(avatarRes?.error || 'Failed to upload profile picture.');
+      }
       setAvatarPreview(newAvatarUrl);
       setSuccess(true);
       router.refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to upload profile picture.');
+      setError(getReadableClientError(err, 'Failed to upload profile picture.'));
       setAvatarPreview(profile.profile_pic_url || null);
     } finally {
       setIsUploadingAvatar(false);
@@ -144,17 +148,20 @@ export default function CollectorProfileForm({ profile, email }: CollectorProfil
     setSuccess(false);
 
     try {
-      await updateProfile({
+      const profileRes = await updateProfile({
         userId: profile.id,
         full_name: fullName,
         location_city: location || null,
         phone_number: phone || null,
       });
+      if (!profileRes?.success) {
+        throw new Error(profileRes?.error || 'Failed to update profile');
+      }
 
       setSuccess(true);
       router.refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to update profile');
+      setError(getReadableClientError(err, 'Failed to update profile'));
     } finally {
       setIsLoading(false);
     }
@@ -462,7 +469,6 @@ export default function CollectorProfileForm({ profile, email }: CollectorProfil
                             className="w-full px-3.5 py-2.5 input-gradient-border-12 text-sm placeholder:text-[#A1A1A1] outline-none"
                           />
                         </div>
-
 
                       </div>
                     </div>

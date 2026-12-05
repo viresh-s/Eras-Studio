@@ -1,33 +1,32 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import Link from "next/link";
-import {
-  CorMember,
-  CorMemberStatus,
-  CorOpportunity,
-} from "@/lib/types";
-import { CorMemberBadge, CorApplicationBadge } from "@/components/cor/CorStatusBadge";
-import { CorNavTabs } from "@/components/cor/CorNavTabs";
-import { ApplyForMemberModal } from "@/components/cor/ApplyForMemberModal";
-import { ExportDropdown } from "@/components/admin/ExportDropdown";
-import { Button } from "@/components/ui/Button";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/Table";
-import { Pagination } from "@/components/ui/Pagination";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { useToast } from "@/components/ui";
-import { updateCorMemberStatusAction } from "@/app/admin/actions";
-import {
-  Search,
-  UserCheck,
-  Send,
-  MoreHorizontal,
-  PauseCircle,
-  PlayCircle,
-  Clock,
-  Sparkles,
-  ArrowRight,
-} from "@/components/admin/icons";
+import { useState, useMemo } from 'react';
+
+import Link from 'next/link';
+
+import { CorMember, CorMemberStatus, CorOpportunity } from '@/lib/types';
+
+import { CorMemberBadge, CorApplicationBadge } from '@/components/cor/CorStatusBadge';
+
+import { CorNavTabs } from '@/components/cor/CorNavTabs';
+
+import { ApplyForMemberModal } from '@/components/cor/ApplyForMemberModal';
+
+import { ExportDropdown } from '@/components/admin/ExportDropdown';
+
+import { Button } from '@/components/ui/Button';
+
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
+
+import { Pagination } from '@/components/ui/Pagination';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import { useToast } from '@/components/ui';
+
+import { updateCorMemberStatusAction } from '@/app/admin/actions';
+
+import { Search, Send, PauseCircle, PlayCircle, ArrowRight } from '@/components/admin/icons';
 
 interface CorMembersClientProps {
   initialMembers: CorMember[];

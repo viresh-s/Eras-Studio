@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { isProUser } from '@/lib/security/authGuard';

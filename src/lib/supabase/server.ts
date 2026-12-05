@@ -2,8 +2,9 @@ import { cache } from 'react';
 import { createServerClient } from '@supabase/ssr';
 import { createClient as createSupabaseJsClient, SupabaseClient, type User } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
-import type { Database } from './types';
-import type { Profile } from '@/types/database';
+import { Database } from './types';
+
+import { Profile } from '@/types/database';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

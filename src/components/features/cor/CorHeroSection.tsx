@@ -1,7 +1,8 @@
-import React from 'react';
+
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { CorProfile } from '@/types/cor';
+import { CorProfile } from '@/types/cor';
+
 import CorStatusBadge from './CorStatusBadge';
 
 interface CorHeroSectionProps {

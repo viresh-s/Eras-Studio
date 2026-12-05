@@ -1,7 +1,10 @@
-import React, { Suspense } from "react";
-import { collectorsRepo, inquiriesRepo } from "@/lib/data";
-import { CollectorsClient } from "./CollectorsClient";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Suspense } from 'react';
+
+import { collectorsRepo, inquiriesRepo } from '@/lib/data';
+
+import { CollectorsClient } from './CollectorsClient';
+
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export default async function CollectorsPage() {
   const [collectors, stats, inquiryCounts] = await Promise.all([

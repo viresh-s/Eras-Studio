@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect } from "react";
-import Link from "next/link";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert02Icon, Refresh01Icon, DashboardSquare01Icon } from "@hugeicons/core-free-icons";
-import { Button } from "@/components/ui/Button";
+import { useEffect } from 'react';
+import Link from 'next/link';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, Refresh01Icon, DashboardSquare01Icon } from '@hugeicons/core-free-icons';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 export default function DashboardError({
   error,
@@ -16,6 +16,11 @@ export default function DashboardError({
   useEffect(() => {
     console.error("Dashboard error boundary caught:", error);
   }, [error]);
+
+  const friendlyMessage = getReadableClientError(
+    error,
+    "A temporary server error occurred while loading this section."
+  );
 
   return (
     <div className="min-h-[50vh] flex flex-col items-center justify-center text-center px-4 py-12 animate-in fade-in duration-200">
@@ -30,11 +35,10 @@ export default function DashboardError({
 
         <p className="mt-2 text-xs md:text-sm text-[#6E6E69] leading-relaxed">
           An unexpected error occurred while loading this section of the admin panel.
-          {error.message ? (
-            <span className="block mt-2 font-mono text-[11px] text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] px-3 py-1.5 rounded-xl">
-              {error.message}
-            </span>
-          ) : null}
+          <span className="block mt-2 font-mono text-[11px] text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] px-3 py-1.5 rounded-xl">
+            {friendlyMessage}
+            {error?.digest ? ` (Ref: ${error.digest})` : ""}
+          </span>
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

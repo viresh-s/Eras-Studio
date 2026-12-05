@@ -1,36 +1,38 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import {
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  CheckCircle2,
-  Ban,
-  Award,
-} from "@/components/admin/icons";
-import { CreatorsIcon } from "@/components/admin/icons";
-import { Creator, UserPlan } from "@/lib/types";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/Table";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
-import { ExportDropdown } from "@/components/admin/ExportDropdown";
-import { FilterBar, FilterSelectConfig } from "@/components/ui/FilterBar";
-import { Pagination } from "@/components/ui/Pagination";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { useToast } from "@/components/ui";
-import { updateCreatorAction } from "@/app/admin/actions";
-import { MaskedId } from "@/components/admin/MaskedId";
+import { useState, useMemo, useEffect } from 'react';
+
+import Link from 'next/link';
+
+import { useRouter, useSearchParams } from 'next/navigation';
+
+import { ArrowUpDown, ArrowUp, ArrowDown, CheckCircle2, Ban, Award } from '@/components/admin/icons';
+
+import { CreatorsIcon } from '@/components/admin/icons';
+
+import { Creator, UserPlan } from '@/lib/types';
+
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
+
+import { Badge } from '@/components/ui/Badge';
+
+import { Button } from '@/components/ui/Button';
+
+import { Drawer } from '@/components/ui/Drawer';
+
+import { ExportDropdown } from '@/components/admin/ExportDropdown';
+
+import { FilterBar, FilterSelectConfig } from '@/components/ui/FilterBar';
+
+import { Pagination } from '@/components/ui/Pagination';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import { useToast } from '@/components/ui';
+
+import { updateCreatorAction } from '@/app/admin/actions';
+
+import { MaskedId } from '@/components/admin/MaskedId';
 
 interface CreatorsClientProps {
   initialCreators: Creator[];
@@ -127,8 +129,8 @@ export function CreatorsClient({
   // Sorting
   const sortedCreators = useMemo(() => {
     return [...filteredCreators].sort((a, b) => {
-      let aVal = a[sortField] || "";
-      let bVal = b[sortField] || "";
+      const aVal = a[sortField] || "";
+      const bVal = b[sortField] || "";
 
       if (sortField === "createdAt") {
         const timeA = new Date(a.createdAt).getTime();
@@ -147,7 +149,6 @@ export function CreatorsClient({
   }, [filteredCreators, sortField, sortDirection]);
 
   // Pagination
-  const totalPages = Math.max(1, Math.ceil(sortedCreators.length / pageSize));
   const paginatedCreators = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return sortedCreators.slice(start, start + pageSize);

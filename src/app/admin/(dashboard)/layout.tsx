@@ -1,39 +1,26 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import {
-  Menu01Icon,
-  Cancel01Icon,
-  Logout01Icon,
-  Loading01Icon,
-  ArrowUpRight01Icon,
-  Database01Icon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  OverviewIcon,
-  UsersIcon,
-  SubscriptionsIcon,
-  CreatorsIcon,
-  CollectorsIcon,
-  ArtworksIcon,
-  ReportsIcon,
-  CorIcon,
-  CareersIcon,
-  SecurityIcon,
-  SettingsIcon,
-  RequestsIcon,
-  MembersIcon,
-  ApplicationsIcon,
-  OpportunitiesIcon,
-} from "@/components/admin/icons";
-import { ToastProvider } from "@/components/ui";
-import { isBrowserSupabaseConfigured } from "@/lib/supabase/client";
-import { getAdminSidebarCountsAction, SidebarCounts } from "@/app/admin/sidebar-actions";
-import { motion, LayoutGroup } from "framer-motion";
+import React, { useState, useEffect } from 'react';
+
+import Link from 'next/link';
+
+import Image from 'next/image';
+
+import { usePathname, useRouter } from 'next/navigation';
+
+import { Menu01Icon, Cancel01Icon, Logout01Icon, Loading01Icon, ArrowUpRight01Icon, Database01Icon } from '@hugeicons/core-free-icons';
+
+import { HugeiconsIcon } from '@hugeicons/react';
+
+import { OverviewIcon, UsersIcon, SubscriptionsIcon, CreatorsIcon, CollectorsIcon, ArtworksIcon, ReportsIcon, CorIcon, CareersIcon, SecurityIcon, SettingsIcon, RequestsIcon, MembersIcon, ApplicationsIcon, OpportunitiesIcon } from '@/components/admin/icons';
+
+import { ToastProvider } from '@/components/ui';
+
+import { isBrowserSupabaseConfigured } from '@/lib/supabase/client';
+
+import { getAdminSidebarCountsAction, SidebarCounts } from '@/app/admin/sidebar-actions';
+
+import { motion, LayoutGroup } from 'framer-motion';
 
 interface NavItem {
   name: string;
@@ -157,7 +144,7 @@ export default function DashboardLayout({
       setClearedCounts(newCleared);
       try {
         localStorage.setItem("adminSidebarClearedCounts", JSON.stringify(newCleared));
-      } catch (e) {}
+      } catch {}
     }
   }, [pathname, serverCounts, clearedCounts]);
 
@@ -199,10 +186,12 @@ export default function DashboardLayout({
         const supabase = createClient();
         await supabase.auth.signOut();
       } catch {}
-      window.location.href = "/login";
+      router.push("/login");
+      router.refresh();
     } catch (err) {
       console.error("Logout error:", err);
-      window.location.href = "/login";
+      router.push("/login");
+      router.refresh();
     } finally {
       setIsLoggingOut(false);
     }

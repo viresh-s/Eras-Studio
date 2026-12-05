@@ -1,12 +1,4 @@
-import {
-  User,
-  Creator,
-  Artwork,
-  CorMember,
-  Job,
-  Application,
-  Report,
-} from "../types";
+import { User, Creator, Artwork, CorMember, Job, Application, Report } from '../types';
 
 export const seedUsers: User[] = [
   { id: "usr_01", name: "Sora Takahashi", email: "sora@studio-takahashi.jp", role: "creator", plan: "pro", isCorMember: true, status: "active", createdAt: "2024-01-14T09:30:00Z" },

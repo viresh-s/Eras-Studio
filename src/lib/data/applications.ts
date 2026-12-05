@@ -1,6 +1,8 @@
-import { Application, ApplicationFilters } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
-import { corApplicationsRepo } from "./cor-applications";
+import { Application, ApplicationFilters } from '../types';
+
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
+
+import { corApplicationsRepo } from './cor-applications';
 
 let applicationsStore: Application[] = [];
 
@@ -120,7 +122,7 @@ export const applicationsRepo = {
           }
           return list;
         }
-      } catch (err) {
+      } catch {
         // Suppress unneeded schema cache errors
       }
     }
@@ -179,7 +181,7 @@ export const applicationsRepo = {
 
         const cor = await corApplicationsRepo.getById(id);
         if (cor) return mapCorToApp(cor);
-      } catch (err) {
+      } catch {
         // Fallback to COR
         const cor = await corApplicationsRepo.getById(id).catch(() => null);
         if (cor) return mapCorToApp(cor);
@@ -230,7 +232,7 @@ export const applicationsRepo = {
           const updatedCor = await corApplicationsRepo.updateStatus(id, corStatus);
           if (updatedCor) return mapCorToApp(updatedCor);
         }
-      } catch (err) {
+      } catch {
         // Fallback to COR
       }
     }

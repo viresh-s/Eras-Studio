@@ -1,29 +1,18 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Search,
-  ChevronDown,
-  Pencil,
-  Trash2,
-  Heart,
-  Eye,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Loader2,
-  Image as ImageIcon,
-  Folder,
-  Layers,
-} from 'lucide-react';
+import { Search, ChevronDown, Pencil, Trash2, Heart, Eye, ChevronLeft, ChevronRight, Plus, Loader2, Image as ImageIcon, Folder, Layers } from 'lucide-react';
+
 import RestrictedUploadAction from '@/app/(dashboard)/portfolio/components/RestrictedUploadAction';
 import { updateArtwork, deleteArtwork } from '@/actions/artworkActions';
 import { CollectionItem, deleteCollection } from '@/actions/collectionActions';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { PROTECTED_CONTAINER_CLASS, PROTECTED_IMAGE_CLASS } from '@/lib/media/assetProtection';
-import type { Profile, Artwork } from '@/types/database';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
+import { Profile, Artwork } from '@/types/database';
 
 interface PortfolioClientProps {
   initialArtworks: Artwork[];
@@ -42,12 +31,9 @@ export default function PortfolioClient({
   initialArtworks,
   initialCollections = [],
   profile,
-  collectionsCount,
   chatCount,
-  artworkCount,
   completeness,
   isLimited,
-  userId,
   profileViews = 0,
 }: PortfolioClientProps) {
   const router = useRouter();
@@ -59,7 +45,7 @@ export default function PortfolioClient({
   const [sortOrder, setSortOrder] = useState('recent');
   const [currentPage, setCurrentPage] = useState(1);
   const [isUpdatingId, setIsUpdatingId] = useState<string | null>(null);
-  const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const PAGE_SIZE = 3;
 
@@ -203,19 +189,35 @@ export default function PortfolioClient({
     if (!deleteTarget) return;
 
     setIsDeleting(true);
+    setActionError(null);
     const target = deleteTarget;
+    const prevCollections = collectionsList;
+    const prevArtworks = artworks;
     try {
       if (target.type === 'collection') {
         setCollectionsList((prev) => prev.filter((c) => c.id !== target.id));
-        await deleteCollection(target.id);
+        const res = await deleteCollection(target.id);
+        if (res && !res.success) {
+          setCollectionsList(prevCollections);
+          setActionError(res.error || 'Failed to delete collection.');
+          return;
+        }
       } else {
         setArtworks((prev) => prev.filter((a) => a.id !== target.id));
-        await deleteArtwork(target.id, userId);
+        const res = await deleteArtwork(target.id);
+        if (res && !res.success) {
+          setArtworks(prevArtworks);
+          setActionError(res.error || 'Failed to delete artwork.');
+          return;
+        }
       }
       router.refresh();
       setDeleteTarget(null);
     } catch (err) {
+      setCollectionsList(prevCollections);
+      setArtworks(prevArtworks);
       console.error(`Failed to delete ${target.type}:`, err);
+      setActionError(getReadableClientError(err, `Failed to delete ${target.type}. Please try again.`));
     } finally {
       setIsDeleting(false);
     }
@@ -223,10 +225,10 @@ export default function PortfolioClient({
 
   // Toggle Archive Status
   const handleToggleArchive = async (artworkId: string, currentStatus: string, currentIsPublished: boolean) => {
+    const newIsPublished = !currentIsPublished;
     try {
+      setActionError(null);
       setIsUpdatingId(artworkId);
-      const isCurrentlyArchived = !currentIsPublished;
-      const newIsPublished = !currentIsPublished;
 
       setArtworks((prev) =>
         prev.map((item) =>
@@ -236,13 +238,33 @@ export default function PortfolioClient({
         )
       );
 
-      await updateArtwork(artworkId, {
+      const res = await updateArtwork(artworkId, {
         isPublished: newIsPublished,
       });
 
+      if (res && !res.success) {
+        setArtworks((prev) =>
+          prev.map((item) =>
+            item.id === artworkId
+              ? { ...item, is_published: currentIsPublished }
+              : item
+          )
+        );
+        setActionError(res.error || 'Failed to update artwork status.');
+        return;
+      }
+
       router.refresh();
     } catch (err) {
+      setArtworks((prev) =>
+        prev.map((item) =>
+          item.id === artworkId
+            ? { ...item, is_published: currentIsPublished }
+            : item
+        )
+      );
       console.error('Failed to update artwork archive status:', err);
+      setActionError(getReadableClientError(err, 'Failed to update artwork status.'));
     } finally {
       setIsUpdatingId(null);
     }
@@ -551,6 +573,20 @@ export default function PortfolioClient({
               </Link>
             </div>
           </div>
+
+          {actionError && (
+            <div className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 flex items-center justify-between">
+              <span>{actionError}</span>
+              <button
+                type="button"
+                onClick={() => setActionError(null)}
+                className="px-2 py-0.5 text-xs font-semibold hover:bg-red-100 rounded-md cursor-pointer"
+                aria-label="Dismiss error"
+              >
+                ×
+              </button>
+            </div>
+          )}
 
           {/* ======================================================== */}
           {/* TAB CONTENT: COLLECTIONS VS ARTWORKS                      */}

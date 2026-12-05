@@ -1,15 +1,10 @@
 "use client";
 
-import React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import {
-  OverviewIcon,
-  RequestsIcon,
-  MembersIcon,
-  OpportunitiesIcon,
-  ApplicationsIcon,
-} from "@/components/admin/icons";
+import Link from 'next/link';
+
+import { usePathname } from 'next/navigation';
+
+import { OverviewIcon, RequestsIcon, MembersIcon, OpportunitiesIcon, ApplicationsIcon } from '@/components/admin/icons';
 
 interface CorNavTabsProps {
   counts?: {

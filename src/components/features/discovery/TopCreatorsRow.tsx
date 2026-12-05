@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useRef } from 'react';
+import { useRef } from 'react';
+
 import Link from 'next/link';
 import { RankedCreator } from '@/lib/services/rankingService';
 import { ChevronLeft, ChevronRight, Check } from 'lucide-react';

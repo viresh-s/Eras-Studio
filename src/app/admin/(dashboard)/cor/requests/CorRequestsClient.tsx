@@ -1,40 +1,32 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import {
-  CorRequest,
-  CorRequestStatus,
-  CorMember,
-} from "@/lib/types";
-import { CorRequestBadge } from "@/components/cor/CorStatusBadge";
-import { CorNavTabs } from "@/components/cor/CorNavTabs";
-import { ExportDropdown } from "@/components/admin/ExportDropdown";
-import { Drawer } from "@/components/ui/Drawer";
-import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/Table";
-import { Pagination } from "@/components/ui/Pagination";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { useToast } from "@/components/ui";
-import {
-  approveCorRequestAction,
-  declineCorRequestAction,
-} from "@/app/admin/actions";
-import {
-  Search,
-  ExternalLink,
-  CheckCircle2,
-  XCircle,
-  FileText,
-  Briefcase,
-  GraduationCap,
-  Globe,
-  Clock,
-  UserCheck,
-  Award,
-  Sparkles,
-  AlertTriangle,
-} from "@/components/admin/icons";
+import { useState, useMemo } from 'react';
+
+import { CorRequest, CorRequestStatus } from '@/lib/types';
+
+import { CorRequestBadge } from '@/components/cor/CorStatusBadge';
+
+import { CorNavTabs } from '@/components/cor/CorNavTabs';
+
+import { ExportDropdown } from '@/components/admin/ExportDropdown';
+
+import { Drawer } from '@/components/ui/Drawer';
+
+import { Modal } from '@/components/ui/Modal';
+
+import { Button } from '@/components/ui/Button';
+
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
+
+import { Pagination } from '@/components/ui/Pagination';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import { useToast } from '@/components/ui';
+
+import { approveCorRequestAction, declineCorRequestAction } from '@/app/admin/actions';
+
+import { Search, ExternalLink, FileText, Briefcase, GraduationCap, Globe, Sparkles } from '@/components/admin/icons';
 
 interface CorRequestsClientProps {
   initialRequests: CorRequest[];

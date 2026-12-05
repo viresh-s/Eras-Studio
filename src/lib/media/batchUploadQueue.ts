@@ -8,11 +8,7 @@
  * and returned alongside successful results.
  */
 
-import {
-  compressImage,
-  uploadCompressedPair,
-  type CompressionResult,
-} from './imagePipeline';
+import { compressImage, uploadCompressedPair, type CompressionResult } from './imagePipeline';
 
 // ---------------------------------------------------------------------------
 // Types

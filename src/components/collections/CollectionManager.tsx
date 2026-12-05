@@ -1,30 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Plus,
-  Folder,
-  Layers,
-  Pencil,
-  Trash2,
-  X,
-  Check,
-  Loader2,
-  Sparkles,
-  ArrowLeft,
-  Search,
-  Image as ImageIcon,
-  Heart,
-  Eye,
-} from 'lucide-react';
-import {
-  CollectionItem,
-  deleteCollection,
-  assignArtworkToCollection,
-  getCreatorCollections,
-} from '@/actions/collectionActions';
+import { Plus, Folder, Layers, Pencil, Trash2, X, Check, Loader2, ArrowLeft, Search, Image as ImageIcon, Heart, Eye } from 'lucide-react';
+
+import { CollectionItem, deleteCollection, assignArtworkToCollection } from '@/actions/collectionActions';
+
 import CreateCollectionModal from './CreateCollectionModal';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { createClient } from '@/lib/supabase/client';
@@ -53,7 +36,6 @@ export default function CollectionManager({
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCollection, setEditingCollection] = useState<CollectionItem | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Artwork assignment drawer state
   const [selectedCollectionForArtworks, setSelectedCollectionForArtworks] = useState<CollectionItem | null>(null);
@@ -155,7 +137,11 @@ export default function CollectionManager({
     setUpdatingArtworkId(artwork.id);
 
     try {
-      await assignArtworkToCollection(artwork.id, targetCollectionId, targetCollectionTitle);
+      const res = await assignArtworkToCollection(artwork.id, targetCollectionId, targetCollectionTitle);
+      if (!res?.success) {
+        console.error('Failed to toggle artwork in collection:', res?.error);
+        return;
+      }
 
       // Optimistically update artworks state
       setCreatorArtworks((prev) =>

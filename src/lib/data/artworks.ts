@@ -1,5 +1,6 @@
-import { Artwork, ArtworkFilters, ArtworkStatus } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
+import { Artwork, ArtworkFilters, ArtworkStatus } from '../types';
+
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
 
 let artworksStore: Artwork[] = [];
 

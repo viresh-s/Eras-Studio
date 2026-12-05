@@ -1,12 +1,6 @@
 "use client";
 
-import React from "react";
-import {
-  CorApplicationStatus,
-  CorMemberStatus,
-  CorRequestStatus,
-  CorOpportunityStatus,
-} from "@/lib/types";
+import { CorApplicationStatus, CorMemberStatus, CorRequestStatus, CorOpportunityStatus } from '@/lib/types';
 
 export function CorApplicationBadge({ status }: { status: CorApplicationStatus }) {
   let bg = "bg-[#F3F3EE] text-[#5A5A55] border-[#E2E2DC]";

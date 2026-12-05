@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, X, CreditCard, Loader2, ArrowRight, AlertCircle, ShieldCheck, ChevronRight } from 'lucide-react';
 import { upgradeUserPlanAction, createRazorpayOrderAction, PlanTier, type RazorpayPaymentProof } from '@/actions/subscriptionActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 interface SubscriptionPlansClientProps {
   initialPlan: string | null;
@@ -80,7 +82,7 @@ export function SubscriptionPlansClient({
       }
     } catch (err: unknown) {
       console.error('Upgrade error:', err);
-      alert(err instanceof Error ? err.message : 'An unexpected error occurred.');
+      alert(getReadableClientError(err, 'An unexpected error occurred.'));
     } finally {
       setIsLoading(false);
     }

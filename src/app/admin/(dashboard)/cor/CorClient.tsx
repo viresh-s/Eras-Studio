@@ -1,23 +1,20 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
-import {
-  CorRequest,
-  CorMember,
-  CorOpportunity,
-  CorApplication,
-  CorActivity,
-} from "@/lib/types";
-import { CorNavTabs } from "@/components/cor/CorNavTabs";
-import { ApplyForMemberModal } from "@/components/cor/ApplyForMemberModal";
-import { Button } from "@/components/ui/Button";
-import { Plus } from "@/components/admin/icons";
-import {
-  RequestsIcon,
-  ApplicationsIcon,
-  OpportunitiesIcon,
-} from "@/components/admin/icons";
+import { useState } from 'react';
+
+import Link from 'next/link';
+
+import { CorRequest, CorMember, CorOpportunity, CorApplication, CorActivity } from '@/lib/types';
+
+import { CorNavTabs } from '@/components/cor/CorNavTabs';
+
+import { ApplyForMemberModal } from '@/components/cor/ApplyForMemberModal';
+
+import { Button } from '@/components/ui/Button';
+
+import { Plus } from '@/components/admin/icons';
+
+import { RequestsIcon, ApplicationsIcon, OpportunitiesIcon } from '@/components/admin/icons';
 
 interface CorClientProps {
   requests: CorRequest[];
@@ -43,8 +40,6 @@ export function CorClient({
   const activeApplications = applications.filter((app) => 
     !["Rejected", "Offer"].includes(app.status)
   );
-
-  const needsAttentionCount = pendingRequests.length + (activeApplications.length > 0 ? 1 : 0); // Simplified attention calculation
 
   const counts = {
     requests: pendingRequests.length,

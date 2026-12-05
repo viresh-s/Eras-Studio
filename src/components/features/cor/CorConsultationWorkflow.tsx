@@ -2,17 +2,12 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Calendar,
-  Clock,
-  UserCheck,
-  Video,
-  CheckCircle2,
-  AlertCircle,
-  XCircle,
-} from 'lucide-react';
-import type { CorConsultation } from '@/types/cor';
+import { Calendar, Clock, UserCheck, CheckCircle2, AlertCircle } from 'lucide-react';
+
+import { CorConsultation } from '@/types/cor';
+
 import { bookCorConsultationAction, cancelCorConsultationAction } from '@/actions/corActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 import Button from '@/components/ui/Button';
 import CorStatusBadge from './CorStatusBadge';
 
@@ -59,14 +54,19 @@ export default function CorConsultationWorkflow({
     setIsBooking(true);
     try {
       const res = await bookCorConsultationAction(selectedSlot, purpose, notes);
-      setConsultations((prev) => [res.consultation, ...prev]);
+      if (!res?.success || !('consultation' in res) || !res.consultation) {
+        showToast(('error' in res && res.error) || 'Failed to book consultation', 'error');
+        return;
+      }
+      const newConsultation = res.consultation;
+      setConsultations((prev) => [newConsultation, ...prev]);
       setSelectedSlot('');
       setNotes('');
       showToast('Career consultation scheduled successfully!', 'success');
       router.refresh();
     } catch (err: any) {
       console.error('Booking failed:', err);
-      showToast(err.message || 'Failed to book consultation', 'error');
+      showToast(getReadableClientError(err, 'Failed to book consultation'), 'error');
     } finally {
       setIsBooking(false);
     }
@@ -75,7 +75,11 @@ export default function CorConsultationWorkflow({
   const handleCancel = async (id: string) => {
     setCancellingId(id);
     try {
-      await cancelCorConsultationAction(id);
+      const res = await cancelCorConsultationAction(id);
+      if (!res?.success) {
+        showToast(('error' in res && res.error) || 'Failed to cancel consultation', 'error');
+        return;
+      }
       setConsultations((prev) =>
         prev.map((c) => (c.id === id ? { ...c, status: 'cancelled' } : c))
       );
@@ -83,7 +87,7 @@ export default function CorConsultationWorkflow({
       router.refresh();
     } catch (err: any) {
       console.error('Cancel failed:', err);
-      showToast(err.message || 'Failed to cancel consultation', 'error');
+      showToast(getReadableClientError(err, 'Failed to cancel consultation'), 'error');
     } finally {
       setCancellingId(null);
     }

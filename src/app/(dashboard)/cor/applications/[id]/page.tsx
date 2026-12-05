@@ -1,4 +1,4 @@
-import React from 'react';
+
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { notFound, redirect } from 'next/navigation';
@@ -50,7 +50,7 @@ export default async function CorApplicationDetailPage({ params }: CorApplicatio
     notFound();
   }
 
-  const events = await service.getApplicationEvents(id, user.id);
+  const events = await service.getApplicationEvents(id);
   const fullProfile = await service.getFullProfile(user.id);
   const consultantName = fullProfile.profile.assigned_consultant || 'Priya Nair';
 

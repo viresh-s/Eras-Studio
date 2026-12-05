@@ -1,9 +1,12 @@
-import { CorApplication, CorApplicationFilters, CorApplicationStatus } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
-import { corEventsRepo } from "./cor-events";
-import { corActivityRepo } from "./cor-activity";
+import { CorApplication, CorApplicationFilters, CorApplicationStatus } from '../types';
 
-let applicationsStore: CorApplication[] = [];
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
+
+import { corEventsRepo } from './cor-events';
+
+import { corActivityRepo } from './cor-activity';
+
+const applicationsStore: CorApplication[] = [];
 
 function mapApplicationFromSupabase(row: any): CorApplication {
   const profile = row.profiles || {};

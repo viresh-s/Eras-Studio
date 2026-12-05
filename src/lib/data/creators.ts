@@ -1,6 +1,8 @@
-import { Creator, CreatorFilters } from "../types";
-import { seedCreators } from "./seed";
-import { getSupabaseAdmin } from "../supabase/server";
+import { Creator, CreatorFilters } from '../types';
+
+import { seedCreators } from './seed';
+
+import { getSupabaseAdmin } from '../supabase/server';
 
 let creatorsStore: Creator[] = [...seedCreators];
 

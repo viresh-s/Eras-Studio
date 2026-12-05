@@ -2,14 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import {
-  ChevronDown,
-  Bookmark,
-  Eye,
-  MessageSquare,
-  Layers,
-  CheckCircle2,
-} from 'lucide-react';
+import { ChevronDown, Bookmark, Eye, MessageSquare, Layers, CheckCircle2 } from 'lucide-react';
+
 import { PROTECTED_CONTAINER_CLASS, PROTECTED_IMAGE_CLASS } from '@/lib/media/assetProtection';
 import DiscoveryArtworkCard from '@/components/features/artwork/DiscoveryArtworkCard';
 

@@ -1,12 +1,20 @@
-import { NextRequest, NextResponse } from "next/server";
-import { renderToBuffer } from "@react-pdf/renderer";
-import React from "react";
-import { getReportData, PeriodFilter } from "@/lib/reports/reportData";
-import { StudioPerformanceDocument } from "@/lib/reports/pdfDocument";
-import { AUTH_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
-import { hasPermission } from "@/lib/security/rbac";
-import { globalRateLimiter, RATE_LIMIT_CONFIGS } from "@/lib/security/rateLimit";
-import { reportsRepo } from "@/lib/data";
+import { NextRequest, NextResponse } from 'next/server';
+
+import { renderToBuffer } from '@react-pdf/renderer';
+
+import React from 'react';
+
+import { getReportData, PeriodFilter } from '@/lib/reports/reportData';
+
+import { StudioPerformanceDocument } from '@/lib/reports/pdfDocument';
+
+import { AUTH_COOKIE_NAME, verifySessionToken } from '@/lib/auth';
+
+import { hasPermission } from '@/lib/security/rbac';
+
+import { globalRateLimiter, RATE_LIMIT_CONFIGS } from '@/lib/security/rateLimit';
+
+import { reportsRepo } from '@/lib/data';
 
 export const dynamic = "force-dynamic";
 

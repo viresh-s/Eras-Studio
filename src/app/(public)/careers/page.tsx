@@ -1,7 +1,9 @@
-import React from "react";
-import { careersRepo } from "@/lib/data/careers";
-import { CareersPublicClient } from "./CareersPublicClient";
-import type { Metadata } from "next";
+
+import { careersRepo } from '@/lib/data/careers';
+
+import { CareersPublicClient } from './CareersPublicClient';
+
+import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: "Careers — Build Your Future With Us | Eras Studio",

@@ -1,7 +1,9 @@
 'use client';
 
-import React, { forwardRef } from 'react';
-import type { SelectHTMLAttributes } from 'react';
+import { forwardRef } from 'react';
+
+import { SelectHTMLAttributes } from 'react';
+
 import { ChevronDown } from 'lucide-react';
 
 export interface SelectOption {
@@ -68,6 +70,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         </div>
         {error ? (
           <p className="text-[11px] text-red-500 font-normal mt-1">{error}</p>
+        ) : helperText ? (
+          <p className="text-[11px] text-[#6E6E69] font-normal mt-1">{helperText}</p>
         ) : null}
       </div>
     );

@@ -1,5 +1,6 @@
-import { User, UserFilters } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
+import { User, UserFilters } from '../types';
+
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
 
 let usersStore: User[] = [];
 

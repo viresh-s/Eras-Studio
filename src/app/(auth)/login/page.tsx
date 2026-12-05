@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { login } from '@/actions/authActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 import { createClient } from '@/lib/supabase/client';
 import { GoogleIcon } from '@/components/features/auth/SocialAuthButtons';
 
@@ -81,26 +82,32 @@ function LoginFormContent() {
       // Ignore localStorage access errors
     }
 
-    const formData = new FormData();
-    formData.append('email', data.email);
-    formData.append('password', data.password);
+    try {
+      const formData = new FormData();
+      formData.append('email', data.email);
+      formData.append('password', data.password);
 
-    const result = await login(formData);
-    if (result?.error) {
-      setError(result.error);
+      const result = await login(formData);
+      if (result?.error) {
+        setError(getReadableClientError(result.error, 'Invalid username or password.'));
+        setIsLoading(false);
+      } else if (result?.redirectUrl) {
+        router.push(result.redirectUrl);
+        router.refresh();
+      } else if (result?.role === 'Admin') {
+        router.push('/admin/overview');
+        router.refresh();
+      } else if (result?.role === 'Creator') {
+        router.push('/portfolio');
+        router.refresh();
+      } else {
+        router.push('/discovery');
+        router.refresh();
+      }
+    } catch (err: unknown) {
+      console.error('Sign in error:', err);
+      setError(getReadableClientError(err, 'Sign in failed. Please try again.'));
       setIsLoading(false);
-    } else if (result?.redirectUrl) {
-      router.push(result.redirectUrl);
-      router.refresh();
-    } else if (result?.role === 'Admin') {
-      router.push('/admin/overview');
-      router.refresh();
-    } else if (result?.role === 'Creator') {
-      router.push('/portfolio');
-      router.refresh();
-    } else {
-      router.push('/discovery');
-      router.refresh();
     }
   };
 
@@ -125,8 +132,7 @@ function LoginFormContent() {
       if (oauthError) throw oauthError;
     } catch (err: unknown) {
       console.error('Google sign in error:', err);
-      const message = err instanceof Error ? err.message : 'Google sign-in failed. Please try again.';
-      setError(message);
+      setError(getReadableClientError(err, 'Google sign-in failed. Please try again.'));
       setIsGoogleLoading(false);
     }
   };

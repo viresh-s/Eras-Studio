@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { signup } from '@/actions/authActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 import { createClient } from '@/lib/supabase/client';
 import { GoogleIcon } from '@/components/features/auth/SocialAuthButtons';
 
@@ -48,22 +49,28 @@ function SignupFormContent() {
     setIsLoading(true);
     setError(null);
 
-    const formData = new FormData();
-    formData.append('email', data.email);
-    formData.append('password', data.password);
-    formData.append('fullName', data.fullName);
-    formData.append('phoneNumber', data.phoneNumber);
-    formData.append('role', selectedRole);
+    try {
+      const formData = new FormData();
+      formData.append('email', data.email);
+      formData.append('password', data.password);
+      formData.append('fullName', data.fullName);
+      formData.append('phoneNumber', data.phoneNumber);
+      formData.append('role', selectedRole);
 
-    const result = await signup(formData);
-    if (result?.error) {
-      setError(result.error);
+      const result = await signup(formData);
+      if (result?.error) {
+        setError(getReadableClientError(result.error, 'Registration failed. Please try again.'));
+        setIsLoading(false);
+      } else if (result?.requireEmailVerification) {
+        router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
+      } else if (result?.role) {
+        if (result.role === 'Admin') router.push('/admin');
+        else router.push('/discovery');
+      }
+    } catch (err: unknown) {
+      console.error('Sign up error:', err);
+      setError(getReadableClientError(err, 'Registration failed. Please try again.'));
       setIsLoading(false);
-    } else if (result?.requireEmailVerification) {
-      router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
-    } else if (result?.role) {
-      if (result.role === 'Admin') router.push('/admin');
-      else router.push('/discovery');
     }
   };
 
@@ -90,8 +97,7 @@ function SignupFormContent() {
       if (oauthError) throw oauthError;
     } catch (err: unknown) {
       console.error('Google sign up error:', err);
-      const message = err instanceof Error ? err.message : 'Google sign-up failed. Please try again.';
-      setError(message);
+      setError(getReadableClientError(err, 'Google sign-up failed. Please try again.'));
       setIsGoogleLoading(false);
     }
   };

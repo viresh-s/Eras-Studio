@@ -1,60 +1,32 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Upload,
-  Image as ImageIcon,
-  Trash2,
-  Loader2,
-  ChevronLeft,
-  ChevronDown,
-  ArrowRight,
-  Check,
-  Pencil,
-  Eye,
-  GripVertical,
-  Plus,
-  X,
-  Sparkles,
-} from 'lucide-react';
+import { Upload, Image as ImageIcon, Trash2, Loader2, ChevronLeft, ChevronDown, ArrowRight, Check, Pencil, Eye, GripVertical, X } from 'lucide-react';
+
 import { createClient } from '@/lib/supabase/client';
 import { createArtwork, updateArtwork } from '@/actions/artworkActions';
-import type { FreemiumStatus } from '@/lib/freemium/check';
-import type { CollectionItem } from '@/actions/collectionActions';
-import type { Profile } from '@/types/database';
-import {
-  MAX_PRICE_INR,
-  MAX_PRICE_INR_FORMATTED,
-  formatIndianCurrency,
-  parseIndianCurrency,
-} from '@/lib/constants/currency';
-import {
-  buildMediumOptions,
-  getCustomMediums,
-  saveCustomMedium,
-} from '@/lib/constants/mediums';
-import {
-  buildStyleOptions,
-  getCustomStyles,
-  saveCustomStyle,
-} from '@/lib/constants/styles';
-import {
-  DIMENSION_UNIT_OPTIONS,
-  getUnitSymbol,
-  parseDimensionsString,
-} from '@/lib/constants/dimensions';
-import {
-  compressImages,
-  uploadCompressedPair,
-  validateImageFile,
-  type PipelineProgress,
-  type CompressionResult,
-} from '@/lib/media/imagePipeline';
+import { FreemiumStatus } from '@/lib/freemium/check';
+
+import { CollectionItem } from '@/actions/collectionActions';
+
+import { Profile } from '@/types/database';
+
+import { MAX_PRICE_INR, MAX_PRICE_INR_FORMATTED, formatIndianCurrency, parseIndianCurrency } from '@/lib/constants/currency';
+
+import { buildMediumOptions, getCustomMediums, saveCustomMedium } from '@/lib/constants/mediums';
+
+import { buildStyleOptions, getCustomStyles, saveCustomStyle } from '@/lib/constants/styles';
+
+import { DIMENSION_UNIT_OPTIONS, getUnitSymbol, parseDimensionsString } from '@/lib/constants/dimensions';
+
+import { compressImages, uploadCompressedPair, validateImageFile, type PipelineProgress, type CompressionResult } from '@/lib/media/imagePipeline';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 const visibilityOptions = [
   { value: 'Show Price', label: 'Show Price' },
@@ -73,7 +45,7 @@ const uploadSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   artistName: z.string().min(1, 'Artist name is required'),
   artType: z.string().min(1, 'Please select a medium'),
-  year: z.string().optional(),
+  year: z.string().max(20, 'Year must be 20 characters or less').optional(),
   dimensionUnit: z.string().optional(),
   width: z
     .string()
@@ -142,7 +114,6 @@ interface ArtworkUploadFormProps {
   defaultCreatorName?: string;
   onSuccess?: (artwork: any) => void;
   onCancel?: () => void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   initialArtwork?: any;
 }
 
@@ -150,7 +121,6 @@ export default function ArtworkUploadForm({
   userId = '',
   profile = null,
   collections = [],
-  freemiumStatus = { isLocked: false, reason: '', daysRemaining: -1, artworksUsed: 0, artworksLimit: -1 },
   mode = 'creator',
   creators = [],
   defaultCreatorId = '',
@@ -285,9 +255,7 @@ export default function ArtworkUploadForm({
       price: initialArtwork?.price
         ? formatIndianCurrency(initialArtwork.price)
         : '',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       priceVisibility: (initialArtwork?.price_visibility as any) || 'Show Price',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       status: (initialArtwork?.status as any) || 'Available',
     },
   });
@@ -299,7 +267,6 @@ export default function ArtworkUploadForm({
   const watchedWidth = watch('width');
   const watchedHeight = watch('height');
   const watchedDimensionUnit = watch('dimensionUnit');
-  const watchedPriceVisibility = watch('priceVisibility');
   const watchedPrice = watch('price');
 
   const activeUnitSymbol = getUnitSymbol(watchedDimensionUnit) || 'in';
@@ -580,6 +547,9 @@ export default function ArtworkUploadForm({
 
     try {
       const supabase = createClient();
+      const {
+        data: { user: authUser },
+      } = await supabase.auth.getUser();
 
       // ── Stage 1: Client-Side WebP Compression for new/replaced files ──
       const newItemsToCompress = formImages
@@ -628,15 +598,16 @@ export default function ArtworkUploadForm({
         }
       });
 
-      // Target creator user ID for storage path & database records
+      // Target creator user ID for database records; storage folder must match active auth.uid() for RLS
       const targetUserId = (mode === 'admin' ? selectedCreatorId : userId) || userId;
+      const storageFolderId = authUser?.id || targetUserId;
 
       // Upload newly compressed files and assign in exact order
       for (let i = 0; i < newItemsToCompress.length; i++) {
         const { idx } = newItemsToCompress[i];
         const comp = compressionResults[i];
         setUploadStage(`Uploading image ${i + 1} of ${newItemsToCompress.length}...`);
-        const urls = await uploadCompressedPair(supabase, targetUserId, comp, idx);
+        const urls = await uploadCompressedPair(supabase, storageFolderId, comp, idx);
         finalPairs[idx] = {
           cardUrl: urls.cardUrl,
           fullUrl: urls.fullUrl,
@@ -652,9 +623,21 @@ export default function ArtworkUploadForm({
       const additionalImagesFull = finalPairs.slice(1).map((p) => p.fullUrl);
       const coverMeta = coverPair.meta;
 
-      const imageWidth = coverMeta?.originalWidth || initialArtwork?.image_width || undefined;
-      const imageHeight = coverMeta?.originalHeight || initialArtwork?.image_height || undefined;
-      const aspectRatio = coverMeta?.aspectRatio || initialArtwork?.aspect_ratio || undefined;
+      const rawImageWidth = coverMeta?.originalWidth || initialArtwork?.image_width || undefined;
+      const rawImageHeight = coverMeta?.originalHeight || initialArtwork?.image_height || undefined;
+      const rawAspectRatio = coverMeta?.aspectRatio || initialArtwork?.aspect_ratio || undefined;
+      const imageWidth =
+        rawImageWidth && Number.isFinite(Number(rawImageWidth)) && Number(rawImageWidth) > 0
+          ? Math.round(Number(rawImageWidth))
+          : undefined;
+      const imageHeight =
+        rawImageHeight && Number.isFinite(Number(rawImageHeight)) && Number(rawImageHeight) > 0
+          ? Math.round(Number(rawImageHeight))
+          : undefined;
+      const aspectRatio =
+        rawAspectRatio && Number.isFinite(Number(rawAspectRatio)) && Number(rawAspectRatio) > 0
+          ? Number(rawAspectRatio)
+          : undefined;
 
       // Format dimensions string
       let formattedDimensions = '';
@@ -682,7 +665,7 @@ export default function ArtworkUploadForm({
       let savedArtworkResult: any = null;
       if (isEditMode) {
         setUploadStage('Updating artwork portfolio entry...');
-        savedArtworkResult = await updateArtwork(initialArtwork.id, {
+        const updateRes = await updateArtwork(initialArtwork.id, {
           userId: targetUserId || undefined,
           title: data.title.trim(),
           artType: finalMedium,
@@ -709,13 +692,17 @@ export default function ArtworkUploadForm({
           isPublished,
           status: isPublished ? data.status : 'Not for sale',
         });
+        if (!updateRes?.success || !updateRes.artwork) {
+          throw new Error(updateRes?.error || 'Failed to update artwork. Please try again.');
+        }
+        savedArtworkResult = updateRes.artwork;
       } else {
         setUploadStage(
           mode === 'admin'
             ? 'Finalizing artwork catalog entry...'
             : 'Finalizing artwork portfolio entry...'
         );
-        savedArtworkResult = await createArtwork({
+        const createRes = await createArtwork({
           userId: targetUserId || undefined,
           title: data.title.trim(),
           artType: finalMedium,
@@ -742,6 +729,10 @@ export default function ArtworkUploadForm({
           isPublished,
           status: isPublished ? data.status : 'Not for sale',
         });
+        if (!createRes?.success || !createRes.artwork) {
+          throw new Error(createRes?.error || 'Failed to save artwork. Please try again.');
+        }
+        savedArtworkResult = createRes.artwork;
       }
 
       if (onSuccess) {
@@ -775,7 +766,7 @@ export default function ArtworkUploadForm({
       }
     } catch (err: any) {
       console.error('Artwork submission failed:', err);
-      setError(err?.message || 'Failed to save artwork. Please try again.');
+      setError(getReadableClientError(err, 'Failed to save artwork. Please try again.'));
     } finally {
       setIsLoading(false);
       setUploadStage(null);

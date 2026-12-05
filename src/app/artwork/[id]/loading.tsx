@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { ArtworkDetailSkeleton } from '@/components/ui/Skeleton';
 
 export default function ArtworkPageLoading() {

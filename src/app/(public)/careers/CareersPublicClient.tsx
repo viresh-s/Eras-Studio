@@ -1,34 +1,21 @@
 "use client";
 
-import React, { useState, useMemo, useRef } from "react";
-import { CareerOpportunity } from "@/lib/types";
-import { submitCareerApplicationAction } from "@/actions/careerActions";
-import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import TextArea from "@/components/ui/TextArea";
-import { Badge } from "@/components/ui/Badge";
-import {
-  Briefcase,
-  MapPin,
-  Clock,
-  Sparkles,
-  ArrowRight,
-  CheckCircle2,
-  UploadCloud,
-  FileText,
-  AlertCircle,
-  Search,
-  Building,
-  Calendar,
-  Globe,
-  Share2,
-  ShieldCheck,
-  HeartHandshake,
-  Layers,
-  ChevronRight,
-  X,
-} from "lucide-react";
+import React, { useState, useMemo, useRef } from 'react';
+
+import { CareerOpportunity } from '@/lib/types';
+
+import { submitCareerApplicationAction } from '@/actions/careerActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
+
+import { Modal } from '@/components/ui/Modal';
+
+import { Button } from '@/components/ui/Button';
+
+import { Input } from '@/components/ui/Input';
+
+import TextArea from '@/components/ui/TextArea';
+
+import { Briefcase, MapPin, ArrowRight, CheckCircle2, UploadCloud, FileText, AlertCircle, Search, Calendar, X } from 'lucide-react';
 
 interface CareersPublicClientProps {
   initialOpportunities: CareerOpportunity[];
@@ -193,7 +180,7 @@ export function CareersPublicClient({ initialOpportunities }: CareersPublicClien
         setSubmitError(res.error || "Failed to submit application. Please try again.");
       }
     } catch (err: any) {
-      setSubmitError(err.message || "An unexpected error occurred during submission.");
+      setSubmitError(getReadableClientError(err, "An unexpected error occurred during submission."));
     } finally {
       setIsSubmitting(false);
     }

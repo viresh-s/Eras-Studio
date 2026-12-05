@@ -1,8 +1,9 @@
-import { Report, ReportFilters, ReportStatus, ModerationAuditLog } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
+import { Report, ReportFilters, ReportStatus, ModerationAuditLog } from '../types';
 
-let reportsStore: Report[] = [];
-let auditLogsStore: ModerationAuditLog[] = [];
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
+
+const reportsStore: Report[] = [];
+const auditLogsStore: ModerationAuditLog[] = [];
 
 function mapReportFromSupabase(row: any): Report {
   const artwork = row.artwork || row.artworks;

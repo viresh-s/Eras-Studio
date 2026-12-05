@@ -1,4 +1,4 @@
-import { CorMember, CorOpportunity, CorRequest } from "../types";
+import { CorMember, CorOpportunity } from '../types';
 
 export interface MatchScoreReason {
   category: "skills" | "role" | "location" | "workplace" | "experience";
@@ -95,14 +95,12 @@ export function calculateMatch(member: CorMember, opportunity: CorOpportunity): 
   const memberRole = normalize(member.desiredRole);
   const oppTitle = normalize(opportunity.title);
   let roleScore = 0;
-  let roleMatched = false;
 
   const roleKeywords = oppTitle.split(/[\s—\-\/]+/).filter((k) => k.length > 2);
   const roleOverlap = roleKeywords.some((k) => memberRole.includes(k));
 
   if (memberRole && (oppTitle.includes(memberRole) || memberRole.includes(oppTitle) || roleOverlap)) {
     roleScore = 25;
-    roleMatched = true;
     reasons.push({
       category: "role",
       title: "Role aligns with desired role",

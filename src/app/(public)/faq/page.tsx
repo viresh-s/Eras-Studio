@@ -2,14 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import {
-  Search,
-  X,
-  Plus,
-  Minus,
-  ArrowRight,
-  HelpCircle,
-} from 'lucide-react';
+import { Search, X, Plus, Minus, ArrowRight, HelpCircle } from 'lucide-react';
+
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface FaqItemData {

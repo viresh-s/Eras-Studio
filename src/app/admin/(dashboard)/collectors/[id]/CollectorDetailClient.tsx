@@ -1,37 +1,26 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Collector, CollectorStatus, CollectorArtworkInterest } from "@/lib/types";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui";
-import {
-  updateCollectorAction,
-  deleteCollectorAction,
-  updateInquiryStatusAction,
-} from "@/app/admin/actions";
-import { MaskedId } from "@/components/admin/MaskedId";
-import {
-  ArrowLeft,
-  Sparkles,
-  ImageIcon,
-  AlertTriangle,
-  MessageSquare,
-  ExternalLink,
-  Clock,
-  Tag,
-  Search,
-  Filter,
-  Palette,
-  Eye,
-  CheckCircle2,
-  XCircle,
-  HelpCircle,
-  MessageCircle,
-} from "@/components/admin/icons";
+import { useState, useMemo } from 'react';
+
+import Link from 'next/link';
+
+import { useRouter, useSearchParams } from 'next/navigation';
+
+import { Collector, CollectorStatus, CollectorArtworkInterest } from '@/lib/types';
+
+import { Badge } from '@/components/ui/Badge';
+
+import { Button } from '@/components/ui/Button';
+
+import { Modal } from '@/components/ui/Modal';
+
+import { useToast } from '@/components/ui';
+
+import { updateCollectorAction, deleteCollectorAction, updateInquiryStatusAction } from '@/app/admin/actions';
+
+import { MaskedId } from '@/components/admin/MaskedId';
+
+import { ArrowLeft, Sparkles, ImageIcon, AlertTriangle, MessageSquare, ExternalLink, Clock, Search, Filter, Palette } from '@/components/admin/icons';
 
 interface CollectorDetailClientProps {
   collector: Collector;

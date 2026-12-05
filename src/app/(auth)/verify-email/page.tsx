@@ -2,9 +2,11 @@
 
 import { useState, useEffect, Suspense, useMemo } from 'react';
 import Link from 'next/link';
-import { MailCheck, RefreshCw, Pencil, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
+import { MailCheck, RefreshCw, Pencil, CheckCircle2, AlertCircle } from 'lucide-react';
+
 import { useSearchParams, useRouter } from 'next/navigation';
 import { resendVerificationEmail, changeVerificationEmail } from '@/actions/authActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { createClient } from '@/lib/supabase/client';
@@ -26,8 +28,8 @@ function VerifyEmailContent() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
-    if (initialEmail && initialEmail !== currentEmail) {
-      setCurrentEmail(initialEmail);
+    if (initialEmail) {
+      setCurrentEmail((prev) => (prev !== initialEmail ? initialEmail : prev));
     }
   }, [initialEmail]);
 
@@ -93,20 +95,24 @@ function VerifyEmailContent() {
     setIsResending(true);
     setMessage(null);
 
-    const result = await resendVerificationEmail(currentEmail);
+    try {
+      const result = await resendVerificationEmail(currentEmail);
 
-    if (result.error) {
-      setMessage({ type: 'error', text: result.error });
-    } else {
-      setMessage({ type: 'success', text: `Verification link resent to ${currentEmail}! Please check your inbox.` });
-      
-      const newAttempts = [...attempts, { timestamp: Date.now() }];
-      setAttempts(newAttempts);
-      localStorage.setItem('resend_attempts', JSON.stringify(newAttempts.map(a => a.timestamp)));
-      setCountdown(60);
+      if (result.error) {
+        setMessage({ type: 'error', text: getReadableClientError(result.error, 'Failed to resend verification email.') });
+      } else {
+        setMessage({ type: 'success', text: `Verification link resent to ${currentEmail}! Please check your inbox.` });
+        
+        const newAttempts = [...attempts, { timestamp: Date.now() }];
+        setAttempts(newAttempts);
+        localStorage.setItem('resend_attempts', JSON.stringify(newAttempts.map(a => a.timestamp)));
+        setCountdown(60);
+      }
+    } catch (err: unknown) {
+      setMessage({ type: 'error', text: getReadableClientError(err, 'Failed to resend verification email. Please try again.') });
+    } finally {
+      setIsResending(false);
     }
-
-    setIsResending(false);
   };
 
   const handleChangeEmailSubmit = async (e: React.FormEvent) => {
@@ -146,7 +152,7 @@ function VerifyEmailContent() {
         setCountdown(60);
       }
     } catch (err: any) {
-      setMessage({ type: 'error', text: err.message || 'Failed to update email address. Please try again.' });
+      setMessage({ type: 'error', text: getReadableClientError(err, 'Failed to update email address. Please try again.') });
     } finally {
       setIsChangingEmail(false);
     }

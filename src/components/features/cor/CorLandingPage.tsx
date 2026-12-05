@@ -1,16 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+
 import Link from 'next/link';
 import Image from 'next/image';
-import {
-  ArrowRight,
-  ChevronDown,
-  Check,
-  ShieldCheck,
-  ArrowUpRight,
-} from 'lucide-react';
-import type { Profile } from '@/types/database';
+import { ArrowRight, ChevronDown, Check } from 'lucide-react';
+
+import { Profile } from '@/types/database';
 
 interface CorLandingPageProps {
   isPro?: boolean;
@@ -19,7 +15,6 @@ interface CorLandingPageProps {
 
 export default function CorLandingPage({
   isPro = false,
-  profile,
 }: CorLandingPageProps) {
   // Section 05 FAQ Accordion State (open question index)
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);

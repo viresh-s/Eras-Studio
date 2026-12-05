@@ -109,7 +109,6 @@ export async function upgradeUserPlanAction(
     }
 
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
-    const isProduction = process.env.NODE_ENV === 'production';
 
     // Normalize proof input (backward compatibility if string paymentId was passed)
     const paymentProof: RazorpayPaymentProof | null =
@@ -127,23 +126,29 @@ export async function upgradeUserPlanAction(
         };
       }
 
-      if (keySecret) {
-        const expectedSignature = crypto
-          .createHmac('sha256', keySecret)
-          .update(`${paymentProof.razorpay_order_id}|${paymentProof.razorpay_payment_id}`)
-          .digest('hex');
+      if (!keySecret) {
+        securityLogger.alert('PAYMENT_SECRET_MISSING', { userId: user.id, targetPlan });
+        return {
+          success: false,
+          error: 'Payment verification gateway is not configured on the server.',
+        };
+      }
 
-        if (expectedSignature !== paymentProof.razorpay_signature) {
-          securityLogger.alert('PAYMENT_SIGNATURE_TAMPER_ATTEMPT', {
-            userId: user.id,
-            targetPlan,
-            orderId: paymentProof.razorpay_order_id,
-          });
-          return {
-            success: false,
-            error: 'Untrusted payment payload: Cryptographic signature mismatch.',
-          };
-        }
+      const expectedSignature = crypto
+        .createHmac('sha256', keySecret)
+        .update(`${paymentProof.razorpay_order_id}|${paymentProof.razorpay_payment_id}`)
+        .digest('hex');
+
+      if (expectedSignature !== paymentProof.razorpay_signature) {
+        securityLogger.alert('PAYMENT_SIGNATURE_TAMPER_ATTEMPT', {
+          userId: user.id,
+          targetPlan,
+          orderId: paymentProof.razorpay_order_id,
+        });
+        return {
+          success: false,
+          error: 'Untrusted payment payload: Cryptographic signature mismatch.',
+        };
       }
     }
 

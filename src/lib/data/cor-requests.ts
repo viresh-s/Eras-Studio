@@ -1,8 +1,10 @@
-import { CorRequest, CorRequestFilters } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
-import { corActivityRepo } from "./cor-activity";
+import { CorRequest, CorRequestFilters } from '../types';
 
-let requestsStore: CorRequest[] = [];
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
+
+import { corActivityRepo } from './cor-activity';
+
+const requestsStore: CorRequest[] = [];
 
 function mapRequestFromSupabase(row: any): CorRequest {
   const profile = row.profiles || {};

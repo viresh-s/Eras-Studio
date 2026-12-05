@@ -3,10 +3,11 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Settings, ChevronDown, User, Menu, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import type { Profile } from '@/types/database';
+import { Profile } from '@/types/database';
+
 import NotificationBell from './NotificationBell';
 
 interface NavbarProps {
@@ -46,6 +47,7 @@ const adminNavLinks = [
 
 export default function Navbar({ profile }: NavbarProps) {
   const pathname = usePathname();
+  const router = useRouter();
 
   const rawPlan = profile.plan || (profile.is_premium ? 'pro' : 'free');
   const normalizedPlan = (rawPlan || 'free').toLowerCase().trim();
@@ -94,7 +96,8 @@ export default function Navbar({ profile }: NavbarProps) {
     } catch (err) {
       console.warn('Server signOut notice:', err);
     }
-    window.location.href = '/login';
+    router.push('/login');
+    router.refresh();
   };
 
   useEffect(() => {

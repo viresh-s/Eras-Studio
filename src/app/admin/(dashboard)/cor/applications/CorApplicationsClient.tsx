@@ -1,37 +1,28 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import Link from "next/link";
-import {
-  CorApplication,
-  CorApplicationStatus,
-  CorMember,
-  CorOpportunity,
-} from "@/lib/types";
-import { CorApplicationBadge } from "@/components/cor/CorStatusBadge";
-import { CorNavTabs } from "@/components/cor/CorNavTabs";
-import { ApplyForMemberModal } from "@/components/cor/ApplyForMemberModal";
-import { ExportDropdown } from "@/components/admin/ExportDropdown";
-import { Button } from "@/components/ui/Button";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/Table";
-import { Pagination } from "@/components/ui/Pagination";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { useToast } from "@/components/ui";
-import { updateCorApplicationStatusAction } from "@/app/admin/actions";
-import {
-  Search,
-  Plus,
-  Send,
-  Building,
-  User,
-  Calendar,
-  Sparkles,
-  ExternalLink,
-  ChevronDown,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-} from "@/components/admin/icons";
+import { useState, useMemo } from 'react';
+
+import Link from 'next/link';
+
+import { CorApplication, CorApplicationStatus, CorMember, CorOpportunity } from '@/lib/types';
+
+import { CorNavTabs } from '@/components/cor/CorNavTabs';
+
+import { ApplyForMemberModal } from '@/components/cor/ApplyForMemberModal';
+
+import { ExportDropdown } from '@/components/admin/ExportDropdown';
+
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
+
+import { Pagination } from '@/components/ui/Pagination';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import { useToast } from '@/components/ui';
+
+import { updateCorApplicationStatusAction } from '@/app/admin/actions';
+
+import { Search, Plus } from '@/components/admin/icons';
 
 interface CorApplicationsClientProps {
   initialApplications: CorApplication[];
@@ -126,16 +117,6 @@ export function CorApplicationsClient({
     const start = (currentPage - 1) * pageSize;
     return filteredApplications.slice(start, start + pageSize);
   }, [filteredApplications, currentPage, pageSize]);
-
-  const exportColumns = [
-    { header: "Creator", key: "creatorName" },
-    { header: "Company", key: "company" },
-    { header: "Opportunity", key: "opportunityTitle" },
-    { header: "Application Date", key: (row: CorApplication) => formatDate(row.appliedDate) },
-    { header: "Current Stage", key: "status" },
-    { header: "Interview Date", key: (row: CorApplication) => row.interviewDate ? formatDate(row.interviewDate) : "—" },
-    { header: "Managed By", key: "consultant" },
-  ];
 
   // Handle inline interactive status update
   const handleStatusChange = async (appId: string, newStatus: CorApplicationStatus) => {

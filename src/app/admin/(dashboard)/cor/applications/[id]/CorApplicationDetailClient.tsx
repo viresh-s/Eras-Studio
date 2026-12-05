@@ -1,38 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
-import {
-  CorApplication,
-  CorApplicationStatus,
-  CorApplicationEvent,
-  CorAdminNote,
-  CorMember,
-  CorOpportunity,
-} from "@/lib/types";
-import { CorApplicationBadge, CorMemberBadge } from "@/components/cor/CorStatusBadge";
-import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui";
-import {
-  updateCorApplicationStatusAction,
-  addCorAdminNoteAction,
-  deleteCorAdminNoteAction,
-} from "@/app/admin/actions";
-import {
-  ArrowLeft,
-  Calendar,
-  Building,
-  User,
-  Clock,
-  Briefcase,
-  CheckCircle2,
-  ExternalLink,
-  Lock,
-  Plus,
-  Trash2,
-  AlertCircle,
-  Sparkles,
-} from "@/components/admin/icons";
+import React, { useState } from 'react';
+
+import Link from 'next/link';
+
+import { CorApplication, CorApplicationStatus, CorApplicationEvent, CorAdminNote, CorMember, CorOpportunity } from '@/lib/types';
+
+import { CorApplicationBadge } from '@/components/cor/CorStatusBadge';
+
+import { useToast } from '@/components/ui';
+
+import { updateCorApplicationStatusAction, addCorAdminNoteAction, deleteCorAdminNoteAction } from '@/app/admin/actions';
+
+import { ArrowLeft, Calendar, Building, User, Clock, Lock, Plus, Trash2 } from '@/components/admin/icons';
 
 interface CorApplicationDetailClientProps {
   application: CorApplication;

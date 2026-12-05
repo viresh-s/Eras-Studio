@@ -1,19 +1,9 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
-import {
-  Clock,
-  CheckCircle2,
-  FileText,
-  User,
-  ArrowRight,
-  Briefcase,
-  GraduationCap,
-  Paperclip,
-  ShieldCheck,
-} from 'lucide-react';
-import type { CorFullProfile } from '@/types/cor';
+import { Clock, FileText, User, ArrowRight, Briefcase, ShieldCheck } from 'lucide-react';
+
+import { CorFullProfile } from '@/types/cor';
 
 interface CorRequestPendingProps {
   submittedAt: string | null;

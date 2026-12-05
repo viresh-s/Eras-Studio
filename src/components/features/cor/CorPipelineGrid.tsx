@@ -1,7 +1,8 @@
-import React from 'react';
+
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { CorApplicationStage } from '@/types/cor';
+import { CorApplicationStage } from '@/types/cor';
+
 import { COR_APPLICATION_STAGES } from '@/types/cor';
 
 interface CorPipelineGridProps {

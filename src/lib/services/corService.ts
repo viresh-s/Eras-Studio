@@ -1,28 +1,6 @@
 import { SupabaseClient } from '@supabase/supabase-js';
-import { createClient } from '@/lib/supabase/server';
-import type { Profile } from '@/types/database';
-import type {
-  CorProfile,
-  CorFullProfile,
-  CorCareerInformation,
-  CorSkills,
-  CorEducation,
-  CorExperience,
-  CorLinks,
-  CorDocument,
-  CorCareerGoals,
-  CorOpportunity,
-  CorApplication,
-  CorApplicationEvent,
-  CorConsultation,
-  CorActivity,
-  CorDashboardData,
-  CorApplicationStage,
-  CorRequestStatus,
-  CorMemberStatus,
-  ArtistIntakeQuestionnaire,
-} from '@/types/cor';
-import { COR_APPLICATION_STAGES } from '@/types/cor';
+
+import { CorProfile, CorFullProfile, CorCareerInformation, CorSkills, CorEducation, CorExperience, CorLinks, CorDocument, CorCareerGoals, CorOpportunity, CorApplication, CorApplicationEvent, CorConsultation, CorActivity, CorDashboardData, CorApplicationStage, CorRequestStatus, CorMemberStatus, ArtistIntakeQuestionnaire } from '@/types/cor';
 
 const DEFAULT_CONSULTANT = 'Priya Nair';
 
@@ -1069,7 +1047,8 @@ export class CorService {
         return apps.map((a) => {
           const opp = opps.find((o) => o.id === a.opportunity_id);
           // Strip internal notes!
-          const { internal_notes, ...safeApp } = a;
+          const safeApp = { ...a };
+          delete (safeApp as { internal_notes?: unknown }).internal_notes;
           return {
             ...safeApp,
             opportunity: opp,
@@ -1144,6 +1123,9 @@ export class CorService {
         .insert(newAppRecord)
         .select()
         .single();
+      if (error) {
+        console.warn('[corService.createApplication] Insert fallback:', error.message);
+      }
       if (data) createdId = data.id;
     } catch {}
 
@@ -1187,7 +1169,7 @@ export class CorService {
   /**
    * Fetches timeline events for an application
    */
-  async getApplicationEvents(applicationId: string, creatorId: string): Promise<CorApplicationEvent[]> {
+  async getApplicationEvents(applicationId: string): Promise<CorApplicationEvent[]> {
     try {
       const { data: events } = await this.supabase
         .from('cor_application_events')
@@ -1271,7 +1253,11 @@ export class CorService {
         .order('created_at', { ascending: false });
 
       if (data) {
-        return data.map(({ internal_notes, ...c }) => c as CorConsultation);
+        return data.map((row) => {
+          const clean = { ...row };
+          delete (clean as { internal_notes?: unknown }).internal_notes;
+          return clean as CorConsultation;
+        });
       }
     } catch {}
 

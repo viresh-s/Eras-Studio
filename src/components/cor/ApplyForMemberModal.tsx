@@ -1,13 +1,18 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
-import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
-import { CorMember, CorOpportunity, CorApplicationStatus } from "@/lib/types";
-import { calculateMatch } from "@/lib/data/cor-matching";
-import { createCorApplicationAction } from "@/app/admin/actions";
-import { useToast } from "@/components/ui";
-import { Briefcase, UserCheck, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
+import React, { useState, useMemo, useEffect } from 'react';
+
+import { Modal } from '@/components/ui/Modal';
+
+import { CorMember, CorOpportunity, CorApplicationStatus } from '@/lib/types';
+
+import { calculateMatch } from '@/lib/data/cor-matching';
+
+import { createCorApplicationAction } from '@/app/admin/actions';
+
+import { useToast } from '@/components/ui';
+
+import { CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 
 interface ApplyForMemberModalProps {
   isOpen: boolean;

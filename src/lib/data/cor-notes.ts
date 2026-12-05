@@ -1,7 +1,8 @@
-import { CorAdminNote } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
+import { CorAdminNote } from '../types';
 
-let notesStore: CorAdminNote[] = [];
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
+
+const notesStore: CorAdminNote[] = [];
 
 function mapNoteFromSupabase(row: any): CorAdminNote {
   return {

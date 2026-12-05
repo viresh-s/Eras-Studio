@@ -1,14 +1,7 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
-import {
-  AlertCircle,
-  ArrowRight,
-  FileEdit,
-  HelpCircle,
-  RefreshCw,
-} from 'lucide-react';
+import { AlertCircle, ArrowRight, HelpCircle, RefreshCw } from 'lucide-react';
 
 interface CorRequestDeclinedProps {
   declinedReason: string | null;

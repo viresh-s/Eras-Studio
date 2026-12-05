@@ -1,7 +1,7 @@
-import React from 'react';
+
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
-import type { CorOpportunity } from '@/types/cor';
+import { CorOpportunity } from '@/types/cor';
 
 interface CorOpportunityCardProps {
   opportunity: CorOpportunity;

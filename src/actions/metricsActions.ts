@@ -95,27 +95,6 @@ export async function recordProfileView(profileId: string, viewerId?: string | n
   }
 }
 
-/**
- * Fetch likes and views count for a specific artwork.
- */
-export async function getArtworkMetrics(artworkId: string): Promise<{ views: number; likes: number }> {
-  try {
-    const supabase: any = await createClient();
-
-    const [viewsRes, likesRes, artworkRes] = await Promise.all([
-      supabase.from('artwork_views').select('*', { count: 'exact', head: true }).eq('artwork_id', artworkId),
-      supabase.from('saved_artworks').select('*', { count: 'exact', head: true }).eq('artwork_id', artworkId),
-      supabase.from('artworks').select('views_count, likes_count').eq('id', artworkId).maybeSingle(),
-    ]);
-
-    const views = artworkRes.data?.views_count ?? viewsRes.count ?? 0;
-    const likes = artworkRes.data?.likes_count ?? likesRes.count ?? 0;
-
-    return { views, likes };
-  } catch {
-    return { views: 0, likes: 0 };
-  }
-}
 
 /**
  * Record a whole collection view in the database.
@@ -162,24 +141,3 @@ export async function recordCollectionView(collectionId: string, viewerId?: stri
   }
 }
 
-/**
- * Fetch likes and views count for a specific collection.
- */
-export async function getCollectionMetrics(collectionId: string): Promise<{ views: number; likes: number }> {
-  try {
-    const supabase: any = await createClient();
-
-    const [viewsRes, likesRes, colRes] = await Promise.all([
-      supabase.from('collection_views').select('*', { count: 'exact', head: true }).eq('collection_id', collectionId),
-      supabase.from('saved_collections').select('*', { count: 'exact', head: true }).eq('collection_id', collectionId),
-      supabase.from('collections').select('views_count, likes_count').eq('id', collectionId).maybeSingle(),
-    ]);
-
-    const views = colRes.data?.views_count ?? viewsRes.count ?? 0;
-    const likes = colRes.data?.likes_count ?? likesRes.count ?? 0;
-
-    return { views, likes };
-  } catch {
-    return { views: 0, likes: 0 };
-  }
-}

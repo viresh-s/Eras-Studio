@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { acceptChatRequest, sendMessage, rejectChatRequest, deleteMessage } from '@/actions/chatActions';
 import { createClient } from '@/lib/supabase/client';
 import ReportUserModal from '@/components/features/user/ReportUserModal';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 // Palette for contacts without a profile picture
 const AVATAR_COLORS = ['#8C3EF2', '#FFAE4C', '#F31C85', '#1345EE', '#7324DB', '#26BD68'];
@@ -137,6 +138,11 @@ export default function ChatListClient({ initialChats, currentUserId }: ChatList
   }, [chats]);
 
   const isInitialMount = useRef(true);
+  const selectedChatIdRef = useRef<string | null>(selectedChatId);
+
+  useEffect(() => {
+    selectedChatIdRef.current = selectedChatId;
+  }, [selectedChatId]);
 
   // Auto-select conversation:
   // - If initialChatId was specified in URL, open it on both mobile and desktop
@@ -158,7 +164,7 @@ export default function ChatListClient({ initialChats, currentUserId }: ChatList
     }
 
     // On desktop, if active chat was closed or cleared and screen is >= 768px, fallback to first
-    if (typeof window !== 'undefined' && window.innerWidth >= 768 && !selectedChatId && activeChats.length > 0) {
+    if (typeof window !== 'undefined' && window.innerWidth >= 768 && !selectedChatIdRef.current && activeChats.length > 0) {
       setSelectedChatId(activeChats[0].id);
     }
   }, [activeTab, activeChats, initialChatId]);
@@ -207,13 +213,16 @@ export default function ChatListClient({ initialChats, currentUserId }: ChatList
     );
     setLoadingIds((prev) => ({ ...prev, [chatId]: true }));
     try {
-      await acceptChatRequest(chatId);
+      const res = await acceptChatRequest(chatId);
+      if (!res?.success) {
+        throw new Error(res?.error || 'Failed to accept request. Please try again.');
+      }
       setSelectedChatId(chatId);
       setActiveTab('Messages');
     } catch (err) {
       console.error('Failed to accept chat request:', err);
       setChats(previousChats);
-      alert('Failed to accept request. Please try again.');
+      alert(getReadableClientError(err, 'Failed to accept request. Please try again.'));
     } finally {
       setLoadingIds((prev) => ({ ...prev, [chatId]: false }));
     }
@@ -226,11 +235,14 @@ export default function ChatListClient({ initialChats, currentUserId }: ChatList
     );
     setLoadingIds((prev) => ({ ...prev, [chatId]: true }));
     try {
-      await rejectChatRequest(chatId);
+      const res = await rejectChatRequest(chatId);
+      if (!res?.success) {
+        throw new Error(res?.error || 'Failed to reject request. Please try again.');
+      }
     } catch (err) {
       console.error('Failed to reject chat request:', err);
       setChats(previousChats);
-      alert('Failed to reject request. Please try again.');
+      alert(getReadableClientError(err, 'Failed to reject request. Please try again.'));
     } finally {
       setLoadingIds((prev) => ({ ...prev, [chatId]: false }));
     }
@@ -837,6 +849,7 @@ function ConversationActiveView({
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [replyingTo, setReplyingTo] = useState<{ id: string; senderName: string; content: string } | null>(null);
   const [contextMenu, setContextMenu] = useState<{ message: any; x: number; y: number } | null>(null);
+  const [chatError, setChatError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -951,12 +964,17 @@ function ConversationActiveView({
   };
 
   const handleDeleteMessage = async (messageId: string) => {
+    setChatError(null);
     setMessages((prev) => prev.filter((m) => m.id !== messageId));
     setContextMenu(null);
     try {
-      await deleteMessage(messageId);
+      const res = await deleteMessage(messageId);
+      if (!res?.success) {
+        throw new Error(res?.error || 'Failed to delete message.');
+      }
     } catch (err) {
       console.error('Failed to delete message:', err);
+      setChatError(getReadableClientError(err, 'Failed to delete message.'));
       const supabase = createClient();
       const { data } = await supabase
         .from('messages')
@@ -978,6 +996,7 @@ function ConversationActiveView({
   const handleSend = async () => {
     if (!newMessage.trim() || isSending) return;
     setIsSending(true);
+    setChatError(null);
     const content = newMessage.trim();
     setNewMessage('');
 
@@ -995,10 +1014,14 @@ function ConversationActiveView({
     }
 
     try {
-      await sendMessage(chat.id, currentUserId, finalContent);
+      const res = await sendMessage(chat.id, currentUserId, finalContent);
+      if (!res?.success) {
+        throw new Error(res?.error || 'Failed to send message. Please try again.');
+      }
     } catch (err) {
       console.error('Failed to send message:', err);
-      setNewMessage(content); // Restore input on failure
+      setNewMessage(content);
+      setChatError(getReadableClientError(err, 'Failed to send message. Please try again.'));
     } finally {
       setIsSending(false);
     }
@@ -1361,6 +1384,20 @@ function ConversationActiveView({
 
       {/* 3. BOTTOM INPUT CAPSULE: With Active Reply Banner and Send Button */}
       <div className="p-3.5 sm:p-5 pt-2 bg-transparent shrink-0">
+        {chatError && (
+          <div className="mb-2 px-3.5 py-2 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center justify-between gap-2">
+            <span>{chatError}</span>
+            <button
+              type="button"
+              onClick={() => setChatError(null)}
+              className="px-1 font-semibold hover:bg-red-100 rounded cursor-pointer"
+              aria-label="Dismiss error"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         {/* Active Reply Banner (Rendered when Replying) */}
         {replyingTo && (
           <div className="mb-2 p-2.5 px-3.5 bg-white/95 backdrop-blur-md border border-[#E8E8E3] rounded-2xl flex items-center justify-between shadow-2xs animate-in fade-in slide-in-from-bottom-2 duration-150">

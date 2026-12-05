@@ -1,8 +1,11 @@
-import React from "react";
-import type { Metadata } from "next";
-import { requireAdminSession } from "@/lib/auth";
-import { getAdminSecurityOverviewAction } from "@/app/admin/security-actions";
-import { SecurityClient } from "./SecurityClient";
+
+import { Metadata } from 'next';
+
+import { requireAdminSession } from '@/lib/auth';
+
+import { getAdminSecurityOverviewAction } from '@/app/admin/security-actions';
+
+import { SecurityClient } from './SecurityClient';
 
 export const metadata: Metadata = {
   title: "Security Centre | ErasStudio® Admin",

@@ -1,14 +1,10 @@
-import React, { Suspense } from "react";
-import {
-  corRequestsRepo,
-  corMembersRepo,
-  corOpportunitiesRepo,
-  corApplicationsRepo,
-  corActivityRepo,
-  safeAsync,
-} from "@/lib/data";
-import { CorClient } from "./CorClient";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Suspense } from 'react';
+
+import { corRequestsRepo, corMembersRepo, corOpportunitiesRepo, corApplicationsRepo, corActivityRepo, safeAsync } from '@/lib/data';
+
+import { CorClient } from './CorClient';
+
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const dynamic = "force-dynamic";
 

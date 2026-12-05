@@ -1,43 +1,36 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import Link from "next/link";
-import {
-  CorOpportunity,
-  CorOpportunityStatus,
-  CorOpportunityWorkplaceType,
-  CorMember,
-} from "@/lib/types";
-import { CorOpportunityBadge } from "@/components/cor/CorStatusBadge";
-import { CorNavTabs } from "@/components/cor/CorNavTabs";
-import { ApplyForMemberModal } from "@/components/cor/ApplyForMemberModal";
-import { rankMembersForOpportunity } from "@/lib/data/cor-matching";
-import { ExportDropdown } from "@/components/admin/ExportDropdown";
-import { Modal } from "@/components/ui/Modal";
-import { Drawer } from "@/components/ui/Drawer";
-import { Button } from "@/components/ui/Button";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/Table";
-import { Pagination } from "@/components/ui/Pagination";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { useToast } from "@/components/ui";
-import {
-  createCorOpportunityAction,
-  updateCorOpportunityAction,
-  deleteCorOpportunityAction,
-} from "@/app/admin/actions";
-import {
-  Search,
-  Plus,
-  Briefcase,
-  Users,
-  Send,
-  Sparkles,
-  ExternalLink,
-  CheckCircle2,
-  Trash2,
-  Clock,
-  ArrowRight,
-} from "@/components/admin/icons";
+import React, { useState, useMemo } from 'react';
+
+import Link from 'next/link';
+
+import { CorOpportunity, CorOpportunityStatus, CorOpportunityWorkplaceType, CorMember } from '@/lib/types';
+
+import { CorOpportunityBadge } from '@/components/cor/CorStatusBadge';
+
+import { CorNavTabs } from '@/components/cor/CorNavTabs';
+
+import { ApplyForMemberModal } from '@/components/cor/ApplyForMemberModal';
+
+import { rankMembersForOpportunity } from '@/lib/data/cor-matching';
+
+import { ExportDropdown } from '@/components/admin/ExportDropdown';
+
+import { Modal } from '@/components/ui/Modal';
+
+import { Drawer } from '@/components/ui/Drawer';
+
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
+
+import { Pagination } from '@/components/ui/Pagination';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import { useToast } from '@/components/ui';
+
+import { createCorOpportunityAction } from '@/app/admin/actions';
+
+import { Search, Plus, Send, Sparkles, CheckCircle2 } from '@/components/admin/icons';
 
 interface CorOpportunitiesClientProps {
   initialOpportunities: CorOpportunity[];
@@ -198,21 +191,6 @@ export function CorOpportunitiesClient({
       toast.error("Network Error", "Could not create opportunity.");
     } finally {
       setIsCreating(false);
-    }
-  };
-
-  const handleToggleStatus = async (opp: CorOpportunity) => {
-    const nextStatus: CorOpportunityStatus = opp.status === "open" ? "closed" : "open";
-    try {
-      const res = await updateCorOpportunityAction(opp.id, { status: nextStatus });
-      if (res.success && res.opportunity) {
-        setOpportunities((prev) =>
-          prev.map((o) => (o.id === res.opportunity!.id ? res.opportunity! : o))
-        );
-        toast.success("Status Updated", `Opportunity marked as ${nextStatus}.`);
-      }
-    } catch {
-      toast.error("Update failed", "Could not change status.");
     }
   };
 

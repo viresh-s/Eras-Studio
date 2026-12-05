@@ -2,19 +2,12 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  X,
-  AlertTriangle,
-  ShieldAlert,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-} from 'lucide-react';
-import {
-  REPORT_REASONS,
-  type ReportReason,
-} from '@/types/report';
+import { X, ShieldAlert, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+
+import { REPORT_REASONS, type ReportReason } from '@/types/report';
+
 import { submitArtworkReport } from '@/actions/reportActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 interface ReportArtworkModalProps {
   isOpen: boolean;
@@ -71,7 +64,7 @@ export default function ReportArtworkModal({
         onClose();
       }, 2200);
     } catch (err: any) {
-      setErrorMessage(err.message || 'An unexpected error occurred. Please try again.');
+      setErrorMessage(getReadableClientError(err, 'An unexpected error occurred. Please try again.'));
       setIsSubmitting(false);
     }
   };

@@ -1,8 +1,8 @@
-import React from 'react';
+
 import Link from 'next/link';
-import { Calendar, ArrowRight, Clock, Video } from 'lucide-react';
-import type { CorConsultation } from '@/types/cor';
-import CorStatusBadge from './CorStatusBadge';
+import { ArrowRight, Clock, Video } from 'lucide-react';
+
+import { CorConsultation } from '@/types/cor';
 
 interface CorConsultationCardProps {
   consultation: CorConsultation | null;

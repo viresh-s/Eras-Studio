@@ -5,16 +5,12 @@ import {
   usersRepo,
   creatorsRepo,
   artworksRepo,
-  corRepo,
   corRequestsRepo,
   corMembersRepo,
   corOpportunitiesRepo,
   corApplicationsRepo,
-  corEventsRepo,
   corNotesRepo,
   corActivityRepo,
-  jobsRepo,
-  applicationsRepo,
   reportsRepo,
   settingsRepo,
   collectorsRepo,
@@ -32,9 +28,6 @@ import {
   CorApplication,
   CorApplicationStatus,
   CorAdminNote,
-  CorActivity,
-  Job,
-  Application,
   Report,
   PlatformSettings,
 } from "@/lib/types";
@@ -44,9 +37,7 @@ import {
   isValidId,
   isValidReportReason,
   isValidReportStateTransition,
-  isValidCorRequestStatus,
   isValidCorMemberStatus,
-  isValidCorOpportunityStatus,
   isValidCorApplicationStatus,
   filterSafeArtworkUpdates,
   filterSafeUserUpdates,
@@ -229,213 +220,6 @@ export async function deleteCollectorAction(
 // Artwork Actions
 // ==============================================================================
 
-import { getSupabaseAdmin } from "@/lib/supabase/server";
-
-// ==============================================================================
-// Artwork Actions & Media Uploads
-// ==============================================================================
-
-/**
- * Upload Artwork Media to Supabase Storage (Bucket: artworks)
- * Strictly validates MIME type, file size (max 10MB), and isolates folder per creator.
- */
-export async function uploadArtworkMediaAction(
-  formData: FormData
-): Promise<{
-  success: boolean;
-  url?: string;
-  filePath?: string;
-  fileName?: string;
-  fileSize?: number;
-  error?: string;
-}> {
-  try {
-    await requireAdminSession("artwork:view_all");
-
-    const file = formData.get("file") as File | null;
-    const creatorId = (formData.get("creatorId") as string | null) || "general";
-
-    if (!file) {
-      return { success: false, error: "No media file provided." };
-    }
-
-    const ALLOWED_MIME_TYPES = [
-      "image/png",
-      "image/jpeg",
-      "image/jpg",
-      "image/webp",
-    ];
-
-    if (!ALLOWED_MIME_TYPES.includes(file.type.toLowerCase())) {
-      return {
-        success: false,
-        error: `Unsupported file format (${file.type || "unknown"}). Allowed: PNG, JPG, JPEG, WEBP.`,
-      };
-    }
-
-    const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-    if (file.size > MAX_FILE_SIZE) {
-      return {
-        success: false,
-        error: `File size exceeds the 10 MB limit (${(file.size / (1024 * 1024)).toFixed(1)} MB uploaded).`,
-      };
-    }
-
-    const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
-    const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
-    const cleanFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const storagePath = `${creatorId}/${uniqueSuffix}.${ext}`;
-
-    const supabase = getSupabaseAdmin();
-    if (supabase) {
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from("artworks")
-        .upload(storagePath, buffer, {
-          contentType: file.type,
-          upsert: false,
-        });
-
-      if (uploadError) {
-        console.warn("Supabase storage upload failed, attempting public URL fallback:", uploadError);
-      } else if (uploadData?.path) {
-        const { data: publicUrlData } = supabase.storage
-          .from("artworks")
-          .getPublicUrl(uploadData.path);
-
-        return {
-          success: true,
-          url: publicUrlData.publicUrl,
-          filePath: uploadData.path,
-          fileName: cleanFileName,
-          fileSize: file.size,
-        };
-      }
-    }
-
-    // Fallback for environments without direct storage bucket access
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const base64 = buffer.toString("base64");
-    const dataUrl = `data:${file.type};base64,${base64}`;
-
-    return {
-      success: true,
-      url: dataUrl,
-      filePath: storagePath,
-      fileName: cleanFileName,
-      fileSize: file.size,
-    };
-  } catch (err: any) {
-    console.error("uploadArtworkMediaAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to upload artwork media.") };
-  }
-}
-
-/**
- * Delete Artwork Media from Supabase Storage (Rollback / Cleanup)
- */
-export async function deleteArtworkMediaAction(
-  filePath: string
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    await requireAdminSession("artwork:view_all");
-
-    if (!filePath || typeof filePath !== "string") {
-      return { success: false, error: "Invalid storage file path." };
-    }
-
-    const supabase = getSupabaseAdmin();
-    if (supabase) {
-      const { error } = await supabase.storage.from("artworks").remove([filePath]);
-      if (error) {
-        console.warn("Storage deletion failed:", error);
-      }
-    }
-
-    return { success: true };
-  } catch (err: any) {
-    console.error("deleteArtworkMediaAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to delete storage file.") };
-  }
-}
-
-export async function createArtworkAction(data: {
-  title: string;
-  creatorId?: string;
-  creatorName: string;
-  medium?: string;
-  dimensions?: string;
-  price?: number;
-  imageUrl?: string;
-  status?: Artwork["status"];
-  year?: string;
-  location?: string;
-  collection?: string;
-  description?: string;
-  priceVisibility?: string;
-  availability?: string;
-  additionalImages?: string[];
-}): Promise<{ success: boolean; artwork?: Artwork; error?: string }> {
-  try {
-    await requireAdminSession("artwork:view_all");
-
-    if (!data.title?.trim() || data.title.trim().length > 200) {
-      return { success: false, error: "A valid artwork title (under 200 characters) is required." };
-    }
-
-    if (data.creatorId && !isValidId(data.creatorId)) {
-      return { success: false, error: "Invalid creator ID." };
-    }
-
-    // Enforce centralized plan artwork limits from Studio Settings
-    const settings = await settingsRepo.get();
-    if (data.creatorId) {
-      const creator = await creatorsRepo.getById(data.creatorId);
-      const plan = creator?.plan || "free";
-      const existingArtworks = await artworksRepo.list({ creatorId: data.creatorId });
-      const currentCount = existingArtworks.length;
-
-      let allowedLimit = settings.freeArtworkLimit;
-      if (plan === "pro" || plan === "elite") {
-        allowedLimit = settings.proArtworkLimit;
-      } else if ((plan as any) === "lite") {
-        allowedLimit = settings.liteArtworkLimit;
-      }
-
-      if (currentCount >= allowedLimit) {
-        return {
-          success: false,
-          error: `Artwork creation limit reached for ${plan} plan (maximum ${allowedLimit} artworks allowed). Update allowances in Studio Settings.`,
-        };
-      }
-    }
-
-    const created = await artworksRepo.create({
-      title: data.title.trim(),
-      creatorId: data.creatorId,
-      creatorName: data.creatorName?.trim() || "Unknown Artist",
-      medium: data.medium?.trim() || "Mixed Media",
-      dimensions: data.dimensions?.trim() || "Dimensions unavailable",
-      price: typeof data.price === "number" && data.price >= 0 ? data.price : 0,
-      imageUrl: data.imageUrl?.trim() || "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=800",
-      status: data.status || "published",
-      year: data.year?.trim() || new Date().getFullYear().toString(),
-      location: data.location?.trim(),
-      collection: data.collection?.trim(),
-      description: data.description?.trim(),
-      priceVisibility: data.priceVisibility,
-      availability: data.availability,
-      additionalImages: data.additionalImages,
-    });
-
-    return { success: true, artwork: created };
-  } catch (err: any) {
-    console.error("createArtworkAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to create artwork.") };
-  }
-}
-
 export async function updateArtworkAction(
   id: string,
   data: Partial<Artwork>
@@ -533,197 +317,6 @@ export async function deleteArtworkAction(
   } catch (err: any) {
     console.error("deleteArtworkAction error:", err);
     return { success: false, error: sanitizeClientError(err, "Failed to delete artwork.") };
-  }
-}
-
-// ==============================================================================
-// COR Member Actions
-// ==============================================================================
-
-export async function addCorMemberAction(
-  userId: string,
-  name: string
-): Promise<{ success: boolean; member?: CorMember; error?: string }> {
-  try {
-    await requireAdminSession("user:manage");
-
-    if (!isValidId(userId)) {
-      return { success: false, error: "Invalid user ID format." };
-    }
-
-    const member = await corRepo.create({
-      userId,
-      name: name?.trim() || "COR Member",
-      joinedAt: new Date().toISOString(),
-      status: "active",
-    });
-
-    await usersRepo.update(userId, { isCorMember: true });
-    return { success: true, member };
-  } catch (err: any) {
-    console.error("addCorMemberAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to add member to COR.") };
-  }
-}
-
-export async function updateCorMemberAction(
-  id: string,
-  data: Partial<CorMember>
-): Promise<{ success: boolean; member?: CorMember; error?: string }> {
-  try {
-    await requireAdminSession("user:manage");
-
-    if (!isValidId(id)) {
-      return { success: false, error: "Invalid COR member ID format." };
-    }
-
-    const safeData: Partial<CorMember> = {};
-    if (data.status && ["active", "expired"].includes(data.status)) {
-      safeData.status = data.status;
-    }
-
-    const member = await corRepo.update(id, safeData);
-    if (!member) {
-      return { success: false, error: "Member not found." };
-    }
-    return { success: true, member };
-  } catch (err: any) {
-    console.error("updateCorMemberAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to update member status.") };
-  }
-}
-
-export async function removeCorMemberAction(
-  id: string,
-  userId?: string
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    await requireAdminSession("user:manage");
-
-    if (!isValidId(id)) {
-      return { success: false, error: "Invalid COR member ID format." };
-    }
-
-    const success = await corRepo.remove(id);
-    if (userId && isValidId(userId)) {
-      await usersRepo.update(userId, { isCorMember: false });
-    }
-    return { success };
-  } catch (err: any) {
-    console.error("removeCorMemberAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to remove member.") };
-  }
-}
-
-// ==============================================================================
-// Job Actions
-// ==============================================================================
-
-export async function createJobAction(
-  data: Omit<Job, "id" | "createdAt" | "applicantCount">
-): Promise<{ success: boolean; job?: Job; error?: string }> {
-  try {
-    await requireAdminSession("settings:manage");
-
-    if (!data.title?.trim() || !data.company?.trim() || !data.location?.trim()) {
-      return { success: false, error: "Title, Company, and Location are mandatory job fields." };
-    }
-
-    const job = await jobsRepo.create({
-      title: data.title.trim().slice(0, 200),
-      company: data.company.trim().slice(0, 200),
-      type: data.type || "Full-time",
-      location: data.location.trim().slice(0, 200),
-      description: data.description?.trim().slice(0, 5000),
-      requirements: data.requirements?.trim().slice(0, 5000),
-      status: data.status === "closed" ? "closed" : "open",
-      isProOnly: data.isProOnly !== false,
-    });
-
-    return { success: true, job };
-  } catch (err: any) {
-    console.error("createJobAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to create job.") };
-  }
-}
-
-export async function updateJobAction(
-  id: string,
-  data: Partial<Job>
-): Promise<{ success: boolean; job?: Job; error?: string }> {
-  try {
-    await requireAdminSession("settings:manage");
-
-    if (!isValidId(id)) {
-      return { success: false, error: "Invalid job ID format." };
-    }
-
-    const safeData: Partial<Job> = {};
-    if (typeof data.title === "string") safeData.title = data.title.trim().slice(0, 200);
-    if (typeof data.company === "string") safeData.company = data.company.trim().slice(0, 200);
-    if (typeof data.location === "string") safeData.location = data.location.trim().slice(0, 200);
-    if (typeof data.description === "string") safeData.description = data.description.trim().slice(0, 5000);
-    if (typeof data.requirements === "string") safeData.requirements = data.requirements.trim().slice(0, 5000);
-    if (data.status && ["open", "closed"].includes(data.status)) safeData.status = data.status;
-    if (typeof data.isProOnly === "boolean") safeData.isProOnly = data.isProOnly;
-
-    const job = await jobsRepo.update(id, safeData);
-    if (!job) {
-      return { success: false, error: "Job not found." };
-    }
-    return { success: true, job };
-  } catch (err: any) {
-    console.error("updateJobAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to update job.") };
-  }
-}
-
-export async function deleteJobAction(
-  id: string
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    await requireAdminSession("settings:manage");
-
-    if (!isValidId(id)) {
-      return { success: false, error: "Invalid job ID format." };
-    }
-
-    const success = await jobsRepo.remove(id);
-    return { success };
-  } catch (err: any) {
-    console.error("deleteJobAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to delete job.") };
-  }
-}
-
-// ==============================================================================
-// Application Actions
-// ==============================================================================
-
-export async function updateApplicationAction(
-  id: string,
-  data: Partial<Application>
-): Promise<{ success: boolean; application?: Application; error?: string }> {
-  try {
-    await requireAdminSession("settings:manage");
-
-    if (!isValidId(id)) {
-      return { success: false, error: "Invalid application ID format." };
-    }
-
-    const safeData: Partial<Application> = {};
-    if (data.status && ["pending", "shortlisted", "accepted", "rejected"].includes(data.status)) {
-      safeData.status = data.status;
-    }
-
-    const app = await applicationsRepo.update(id, safeData);
-    if (!app) {
-      return { success: false, error: "Application not found." };
-    }
-    return { success: true, application: app };
-  } catch (err: any) {
-    console.error("updateApplicationAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to update application.") };
   }
 }
 
@@ -1290,21 +883,6 @@ export async function revertSuspendUserModerationAction(
 // Studio Settings Actions (RBAC + Rate Limiting + Input Validation + Audit)
 // ==============================================================================
 
-export async function getSettingsAction(): Promise<{
-  success: boolean;
-  settings?: PlatformSettings;
-  error?: string;
-}> {
-  try {
-    await requireAdminSession("settings:manage");
-    const settings = await settingsRepo.get();
-    return { success: true, settings };
-  } catch (err: any) {
-    console.error("getSettingsAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to load platform settings.") };
-  }
-}
-
 export async function updateSettingsAction(
   data: unknown
 ): Promise<{
@@ -1626,27 +1204,6 @@ export async function updateCorOpportunityAction(
   } catch (err: any) {
     console.error("updateCorOpportunityAction error:", err);
     return { success: false, error: sanitizeClientError(err, "Failed to update opportunity.") };
-  }
-}
-
-/**
- * Delete COR Opportunity
- */
-export async function deleteCorOpportunityAction(
-  id: string
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    await requireAdminSession("cor:manage_opportunities");
-
-    if (!isValidId(id)) {
-      return { success: false, error: "Invalid opportunity ID format." };
-    }
-
-    const success = await corOpportunitiesRepo.remove(id);
-    return { success };
-  } catch (err: any) {
-    console.error("deleteCorOpportunityAction error:", err);
-    return { success: false, error: sanitizeClientError(err, "Failed to delete opportunity.") };
   }
 }
 

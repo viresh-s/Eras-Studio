@@ -1,6 +1,7 @@
-import React from 'react';
-import { Activity, Clock, CheckCircle2 } from 'lucide-react';
-import type { CorActivity } from '@/types/cor';
+
+import { Clock, CheckCircle2 } from 'lucide-react';
+
+import { CorActivity } from '@/types/cor';
 
 interface CorRecentActivityProps {
   activities: CorActivity[];

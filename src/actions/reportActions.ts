@@ -2,7 +2,7 @@
 
 import { requireAuth } from '@/lib/security/authGuard';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
-import { SafeIdSchema, ReportReasonSchema, sanitizeText } from '@/lib/security/validators';
+import { SafeIdSchema, ReportReasonSchema, sanitizeText, sanitizeClientError } from '@/lib/security/validators';
 import { securityLogger } from '@/lib/security/logger';
 import { revalidatePath } from 'next/cache';
 
@@ -23,78 +23,96 @@ export interface SubmitReportResult {
 export async function submitArtworkReport(
   input: SubmitReportInput
 ): Promise<SubmitReportResult> {
-  // 1. Strict Server-Side Authentication
-  const { user, supabase } = await requireAuth({ requireActive: true });
+  try {
+    // 1. Strict Server-Side Authentication
+    const { user, supabase } = await requireAuth({ requireActive: true });
 
-  // 2. Rate limit moderation reports: max 5 reports per 15 minutes per user
-  const rateLimit = checkRateLimit(`report-submit:${user.id}`, {
-    maxRequests: 5,
-    windowSeconds: 900,
-  });
-  if (!rateLimit.allowed) {
-    return {
-      success: false,
-      message: 'Report submission limit reached. Please wait before submitting another report.',
-    };
-  }
+    // 2. Rate limit moderation reports: max 5 reports per 15 minutes per user
+    const rateLimit = checkRateLimit(`report-submit:${user.id}`, {
+      maxRequests: 5,
+      windowSeconds: 900,
+    });
+    if (!rateLimit.allowed) {
+      return {
+        success: false,
+        message: 'Report submission limit reached. Please wait before submitting another report.',
+      };
+    }
 
-  // 3. Validate Inputs
-  const validArtworkId = SafeIdSchema.parse(input.artworkId);
-  const validReason = ReportReasonSchema.parse(input.reason);
-  const sanitizedDetails = input.details ? sanitizeText(input.details, 2000) : null;
+    // 3. Validate Inputs safely
+    const parsedArtworkId = SafeIdSchema.safeParse(input?.artworkId);
+    if (!parsedArtworkId.success) {
+      return { success: false, message: 'Invalid artwork reference.' };
+    }
 
-  // Verify artwork and retrieve authoritative owner
-  const { data: artwork } = await supabase
-    .from('artworks')
-    .select('id, creator_id')
-    .eq('id', validArtworkId)
-    .maybeSingle();
+    const parsedReason = ReportReasonSchema.safeParse(input?.reason);
+    if (!parsedReason.success) {
+      return { success: false, message: 'Please select a valid report reason.' };
+    }
 
-  if (!artwork) {
-    return {
-      success: false,
-      message: 'The reported artwork could not be found.',
-    };
-  }
+    const validArtworkId = parsedArtworkId.data;
+    const validReason = parsedReason.data;
+    const sanitizedDetails = input.details ? sanitizeText(input.details, 2000) : null;
 
-  // 4. Insert report with server-enforced reporter identity
-  const { data, error } = await supabase
-    .from('reports')
-    .insert({
-      artwork_id: validArtworkId,
-      reporter_user_id: user.id, // Strictly server derived
-      artwork_owner_id: artwork.creator_id || null, // Authoritative creator ID
-      reason: validReason,
-      details: sanitizedDetails,
-      status: 'pending', // Client cannot set approved or resolved
-    })
-    .select('id')
-    .single();
+    // Verify artwork and retrieve authoritative owner
+    const { data: artwork } = await supabase
+      .from('artworks')
+      .select('id, creator_id')
+      .eq('id', validArtworkId)
+      .maybeSingle();
 
-  if (error) {
-    securityLogger.error('Moderation report submission failed', {
+    if (!artwork) {
+      return {
+        success: false,
+        message: 'The reported artwork could not be found.',
+      };
+    }
+
+    // 4. Insert report with server-enforced reporter identity
+    const { data, error } = await supabase
+      .from('reports')
+      .insert({
+        artwork_id: validArtworkId,
+        reporter_user_id: user.id,
+        artwork_owner_id: artwork.creator_id || null,
+        reason: validReason,
+        details: sanitizedDetails,
+        status: 'pending',
+      })
+      .select('id')
+      .single();
+
+    if (error) {
+      securityLogger.error('Moderation report submission failed', {
+        userId: user.id,
+        artworkId: validArtworkId,
+        error: error.message,
+      });
+      return {
+        success: false,
+        message: sanitizeClientError(error, 'Failed to submit moderation report.'),
+      };
+    }
+
+    securityLogger.info('Artwork moderation report submitted', {
       userId: user.id,
       artworkId: validArtworkId,
-      error: error.message,
+      reason: validReason,
     });
+
+    revalidatePath(`/artwork/${validArtworkId}`);
+    return {
+      success: true,
+      message: 'Report Submitted: Thank you for helping keep our community safe.',
+      reportId: data?.id,
+    };
+  } catch (err) {
+    console.error('submitArtworkReport error:', err);
     return {
       success: false,
-      message: error.message || 'Failed to submit moderation report.',
+      message: sanitizeClientError(err, 'Failed to submit moderation report.'),
     };
   }
-
-  securityLogger.info('Artwork moderation report submitted', {
-    userId: user.id,
-    artworkId: validArtworkId,
-    reason: validReason,
-  });
-
-  revalidatePath(`/artwork/${validArtworkId}`);
-  return {
-    success: true,
-    message: 'Report Submitted: Thank you for helping keep our community safe.',
-    reportId: data?.id,
-  };
 }
 
 export interface SubmitUserReportInput {
@@ -106,56 +124,74 @@ export interface SubmitUserReportInput {
 export async function submitUserReport(
   input: SubmitUserReportInput
 ): Promise<SubmitReportResult> {
-  const { user, supabase } = await requireAuth({ requireActive: true });
+  try {
+    const { user, supabase } = await requireAuth({ requireActive: true });
 
-  const rateLimit = checkRateLimit(`report-user:${user.id}`, {
-    maxRequests: 5,
-    windowSeconds: 900,
-  });
-  if (!rateLimit.allowed) {
-    return {
-      success: false,
-      message: 'Report submission limit reached. Please wait before submitting another report.',
-    };
-  }
+    const rateLimit = checkRateLimit(`report-user:${user.id}`, {
+      maxRequests: 5,
+      windowSeconds: 900,
+    });
+    if (!rateLimit.allowed) {
+      return {
+        success: false,
+        message: 'Report submission limit reached. Please wait before submitting another report.',
+      };
+    }
 
-  const validReportedUserId = SafeIdSchema.parse(input.reportedUserId);
-  const validReason = ReportReasonSchema.parse(input.reason);
-  const sanitizedDetails = input.details ? sanitizeText(input.details, 2000) : null;
+    const parsedReportedUserId = SafeIdSchema.safeParse(input?.reportedUserId);
+    if (!parsedReportedUserId.success) {
+      return { success: false, message: 'Invalid user reference.' };
+    }
 
-  const { data, error } = await supabase
-    .from('reports')
-    .insert({
-      reported_user_id: validReportedUserId,
-      reporter_user_id: user.id,
-      reason: validReason,
-      details: sanitizedDetails,
-      status: 'pending',
-    })
-    .select('id')
-    .single();
+    const parsedReason = ReportReasonSchema.safeParse(input?.reason);
+    if (!parsedReason.success) {
+      return { success: false, message: 'Please select a valid report reason.' };
+    }
 
-  if (error) {
-    securityLogger.error('User moderation report submission failed', {
+    const validReportedUserId = parsedReportedUserId.data;
+    const validReason = parsedReason.data;
+    const sanitizedDetails = input.details ? sanitizeText(input.details, 2000) : null;
+
+    const { data, error } = await supabase
+      .from('reports')
+      .insert({
+        reported_user_id: validReportedUserId,
+        reporter_user_id: user.id,
+        reason: validReason,
+        details: sanitizedDetails,
+        status: 'pending',
+      })
+      .select('id')
+      .single();
+
+    if (error) {
+      securityLogger.error('User moderation report submission failed', {
+        userId: user.id,
+        reportedUserId: validReportedUserId,
+        error: error.message,
+      });
+      return {
+        success: false,
+        message: sanitizeClientError(error, 'Failed to submit moderation report.'),
+      };
+    }
+
+    securityLogger.info('User moderation report submitted', {
       userId: user.id,
       reportedUserId: validReportedUserId,
-      error: error.message,
+      reason: validReason,
     });
+
+    return {
+      success: true,
+      message: 'User Report Submitted: Thank you for keeping our community safe.',
+      reportId: data?.id,
+    };
+  } catch (err) {
+    console.error('submitUserReport error:', err);
     return {
       success: false,
-      message: error.message || 'Failed to submit moderation report.',
+      message: sanitizeClientError(err, 'Failed to submit moderation report.'),
     };
   }
-
-  securityLogger.info('User moderation report submitted', {
-    userId: user.id,
-    reportedUserId: validReportedUserId,
-    reason: validReason,
-  });
-
-  return {
-    success: true,
-    message: 'User Report Submitted: Thank you for keeping our community safe.',
-    reportId: data?.id,
-  };
 }

@@ -1,27 +1,8 @@
-import React from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  DashboardSquare01Icon,
-  UserGroupIcon,
-  CreditCardIcon,
-  PaintBoardIcon,
-  Folder01Icon,
-  Image01Icon,
-  Flag03Icon,
-  Briefcase01Icon,
-  JobSearchIcon,
-  Shield01Icon,
-  Settings01Icon,
-  Mail01Icon,
-  UserMultiple02Icon,
-  File01Icon,
-  StarIcon,
-  Tick01Icon,
-  UserBlock01Icon,
-  Delete02Icon,
-  Download01Icon,
-  Sorting01Icon,
-} from "@hugeicons/core-free-icons";
+import React from 'react';
+
+import { HugeiconsIcon } from '@hugeicons/react';
+
+import { DashboardSquare01Icon, UserGroupIcon, CreditCardIcon, PaintBoardIcon, Folder01Icon, Image01Icon, Flag03Icon, Briefcase01Icon, JobSearchIcon, Shield01Icon, Settings01Icon, Mail01Icon, UserMultiple02Icon, File01Icon, StarIcon, Tick01Icon, UserBlock01Icon, Delete02Icon, Download01Icon, Sorting01Icon } from '@hugeicons/core-free-icons';
 
 export interface AdminIconProps extends React.SVGProps<SVGSVGElement> {
   size?: number | string;

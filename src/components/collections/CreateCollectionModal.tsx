@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Loader2, Sparkles } from 'lucide-react';
 import { createCollection, updateCollection, CollectionItem } from '@/actions/collectionActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 interface CreateCollectionModalProps {
   isOpen: boolean;
@@ -71,7 +72,7 @@ export default function CreateCollectionModal({
         }
       }
     } catch (err: any) {
-      setError(err?.message || 'An error occurred.');
+      setError(getReadableClientError(err, 'An error occurred.'));
     } finally {
       setIsSubmitting(false);
     }

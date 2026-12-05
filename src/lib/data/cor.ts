@@ -1,5 +1,6 @@
-import { corMembersRepo } from "./cor-members";
-import { CorMember, CorFilters } from "../types";
+import { corMembersRepo } from './cor-members';
+
+import { CorMember, CorFilters } from '../types';
 
 export const corRepo = {
   list: (filters?: CorFilters) => corMembersRepo.list(filters),

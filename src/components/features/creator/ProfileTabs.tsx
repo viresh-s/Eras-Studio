@@ -5,24 +5,7 @@ import Link from 'next/link';
 import ArtworkGridCard from '@/components/features/creator/ArtworkGridCard';
 import { CollectionItem } from '@/actions/collectionActions';
 import { recordCollectionView } from '@/actions/metricsActions';
-import {
-  ArrowLeft,
-  Folder,
-  Layers,
-  Sparkles,
-  Heart,
-  Eye,
-  Award,
-  MapPin,
-  Calendar,
-  FileText,
-  Download,
-  ExternalLink,
-  Globe,
-  Pencil,
-  Palette,
-  CheckCircle2,
-} from 'lucide-react';
+import { ArrowLeft, Folder, Layers, Heart, Eye, Award, MapPin, Calendar, FileText, Download, ExternalLink, Globe, Pencil, Palette } from 'lucide-react';
 
 function InstagramIcon({ size = 14, className = '' }: { size?: number; className?: string }) {
   return (
@@ -58,7 +41,6 @@ export default function ProfileTabs({
   profile,
   collections = [],
   isOwner = false,
-  currentUserId,
 }: ProfileTabsProps) {
   const [activeTab, setActiveTab] = useState('works');
   const [selectedCollection, setSelectedCollection] = useState<CollectionItem | null>(null);

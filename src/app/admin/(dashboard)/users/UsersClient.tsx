@@ -1,35 +1,34 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import {
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  Trash2,
-  Ban,
-  CheckCircle,
-  AlertTriangle,
-} from "@/components/admin/icons";
-import { UsersIcon } from "@/components/admin/icons";
-import { User, UserStatus } from "@/lib/types";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/Table";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
-import { Modal } from "@/components/ui/Modal";
-import { ExportDropdown } from "@/components/admin/ExportDropdown";
-import { FilterBar } from "@/components/ui/FilterBar";
-import { Pagination } from "@/components/ui/Pagination";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { useToast } from "@/components/ui";
-import { updateUserAction, deleteUserAction } from "@/app/admin/actions";
+import { useState, useMemo } from 'react';
+
+import { ArrowUpDown, ArrowUp, ArrowDown, Trash2, Ban, CheckCircle, AlertTriangle } from '@/components/admin/icons';
+
+import { UsersIcon } from '@/components/admin/icons';
+
+import { User, UserStatus } from '@/lib/types';
+
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
+
+import { Badge } from '@/components/ui/Badge';
+
+import { Button } from '@/components/ui/Button';
+
+import { Drawer } from '@/components/ui/Drawer';
+
+import { Modal } from '@/components/ui/Modal';
+
+import { ExportDropdown } from '@/components/admin/ExportDropdown';
+
+import { FilterBar } from '@/components/ui/FilterBar';
+
+import { Pagination } from '@/components/ui/Pagination';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import { useToast } from '@/components/ui';
+
+import { updateUserAction, deleteUserAction } from '@/app/admin/actions';
 
 interface UsersClientProps {
   initialUsers: User[];
@@ -135,8 +134,8 @@ export function UsersClient({ initialUsers }: UsersClientProps) {
   // Sorting
   const sortedUsers = useMemo(() => {
     return [...filteredUsers].sort((a, b) => {
-      let aVal = a[sortField] || "";
-      let bVal = b[sortField] || "";
+      const aVal = a[sortField] || "";
+      const bVal = b[sortField] || "";
 
       if (sortField === "createdAt") {
         const timeA = new Date(a.createdAt).getTime();
@@ -155,7 +154,6 @@ export function UsersClient({ initialUsers }: UsersClientProps) {
   }, [filteredUsers, sortField, sortDirection]);
 
   // Pagination
-  const totalPages = Math.max(1, Math.ceil(sortedUsers.length / pageSize));
   const paginatedUsers = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return sortedUsers.slice(start, start + pageSize);

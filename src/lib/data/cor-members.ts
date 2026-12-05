@@ -1,7 +1,8 @@
-import { CorMember, CorFilters } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
+import { CorMember, CorFilters } from '../types';
 
-let membersStore: CorMember[] = [];
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
+
+const membersStore: CorMember[] = [];
 
 function mapMemberFromSupabase(row: any): CorMember {
   const profile = row.profiles || {};

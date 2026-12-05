@@ -1,53 +1,20 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { requireAdminSession } from "@/lib/auth";
-import { careersRepo } from "@/lib/data/careers";
-import {
-  CareerOpportunity,
-  CareerOpportunityStatus,
-  CareerApplication,
-  CareerApplicationStatus,
-} from "@/lib/types";
-import { globalRateLimiter } from "@/lib/security/rateLimit";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { revalidatePath } from 'next/cache';
+
+import { requireAdminSession } from '@/lib/auth';
+
+import { careersRepo } from '@/lib/data/careers';
+
+import { CareerOpportunity, CareerOpportunityStatus, CareerApplication, CareerApplicationStatus } from '@/lib/types';
+
+import { globalRateLimiter } from '@/lib/security/rateLimit';
+
+import { getSupabaseAdmin } from '@/lib/supabase/server';
 
 // ==============================================================================
 // ADMIN ACTIONS (Guarded by requireAdminSession)
 // ==============================================================================
-
-/**
- * Fetch overview stats and opportunities for the admin dashboard.
- */
-export async function getAdminCareersOverviewAction(): Promise<{
-  success: boolean;
-  stats?: {
-    total: number;
-    published: number;
-    draft: number;
-    closed: number;
-    totalApplications: number;
-  };
-  opportunities?: CareerOpportunity[];
-  error?: string;
-}> {
-  try {
-    await requireAdminSession("careers:view");
-    const [stats, opportunities] = await Promise.all([
-      careersRepo.stats(),
-      careersRepo.list(),
-    ]);
-
-    return {
-      success: true,
-      stats,
-      opportunities,
-    };
-  } catch (err: any) {
-    console.error("getAdminCareersOverviewAction error:", err);
-    return { success: false, error: err.message || "Failed to load careers overview." };
-  }
-}
 
 /**
  * Create a new career opportunity (Admin only).
@@ -171,29 +138,6 @@ export async function deleteCareerOpportunityAction(id: string): Promise<{
 }
 
 /**
- * Fetch applications for admin tracking.
- */
-export async function getAdminApplicationsAction(filters?: {
-  opportunityId?: string;
-  status?: CareerApplicationStatus | "all";
-  query?: string;
-}): Promise<{
-  success: boolean;
-  applications?: CareerApplication[];
-  error?: string;
-}> {
-  try {
-    await requireAdminSession("careers:view");
-
-    const applications = await careersRepo.listApplications(filters);
-    return { success: true, applications };
-  } catch (err: any) {
-    console.error("getAdminApplicationsAction error:", err);
-    return { success: false, error: err.message || "Failed to fetch applications." };
-  }
-}
-
-/**
  * Update application status (Admin only).
  */
 export async function updateApplicationStatusAction(
@@ -285,40 +229,6 @@ export async function deleteCareerApplicationAction(id: string): Promise<{
 // ==============================================================================
 // PUBLIC ACTIONS (Candidates & Website Visitors)
 // ==============================================================================
-
-/**
- * Fetch published opportunities for the public Careers page.
- * Never exposes draft or closed opportunities.
- */
-export async function getPublishedCareersAction(filters?: {
-  department?: string;
-  workMode?: string;
-  query?: string;
-}): Promise<{
-  success: boolean;
-  opportunities?: CareerOpportunity[];
-  error?: string;
-}> {
-  try {
-    const list = await careersRepo.list({
-      status: "published",
-      department: filters?.department,
-      workMode: filters?.workMode,
-      query: filters?.query,
-    });
-
-    // Sanitized: do not leak internal notes or sensitive data
-    const sanitized = list.map((o) => ({
-      ...o,
-      applicationCount: undefined, // Don't expose applicant count publicly
-    }));
-
-    return { success: true, opportunities: sanitized };
-  } catch (err: any) {
-    console.error("getPublishedCareersAction error:", err);
-    return { success: false, error: "Failed to load open positions." };
-  }
-}
 
 /**
  * Submit candidate application with resume upload.
@@ -420,8 +330,9 @@ export async function submitCareerApplicationAction(formData: FormData): Promise
       fileName.endsWith(".pdf") ||
       fileName.endsWith(".doc") ||
       fileName.endsWith(".docx");
+    const isAllowedMime = !resumeFile.type || allowedMimeTypes.includes(resumeFile.type);
 
-    if (!isAllowedExt) {
+    if (!isAllowedExt || !isAllowedMime) {
       return {
         success: false,
         error: "Permitted resume formats are PDF, DOC, and DOCX.",

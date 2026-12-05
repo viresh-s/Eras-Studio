@@ -1,5 +1,6 @@
-import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { securityLogger } from "./logger";
+import { getSupabaseAdmin } from '@/lib/supabase/server';
+
+import { securityLogger } from './logger';
 
 export const ADMIN_INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes in milliseconds
 

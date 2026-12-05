@@ -1,9 +1,14 @@
-import React, { Suspense } from "react";
-import type { Metadata } from "next";
-import { requireAdminSession } from "@/lib/auth";
-import { settingsRepo } from "@/lib/data";
-import { SettingsClient } from "./SettingsClient";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Suspense } from 'react';
+
+import { Metadata } from 'next';
+
+import { requireAdminSession } from '@/lib/auth';
+
+import { settingsRepo } from '@/lib/data';
+
+import { SettingsClient } from './SettingsClient';
+
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = {
   title: "Studio Settings | ErasStudio® Admin",

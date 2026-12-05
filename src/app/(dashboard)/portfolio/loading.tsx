@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { Skeleton, StatsCardsSkeleton, ArtworkGridSkeleton } from '@/components/ui/Skeleton';
 
 export default function PortfolioLoading() {

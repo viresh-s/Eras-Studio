@@ -1,68 +1,10 @@
 "use client";
 
-import React from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Search01Icon,
-  PlusSignIcon,
-  Cancel01Icon,
-  Tick01Icon,
-  CheckmarkCircle01Icon,
-  CancelCircleIcon,
-  Delete02Icon,
-  AlertCircleIcon,
-  Alert02Icon,
-  Clock01Icon,
-  Calendar01Icon,
-  ArrowRight01Icon,
-  ArrowLeft01Icon,
-  ArrowUp01Icon,
-  ArrowDown01Icon,
-  Sorting01Icon,
-  ArrowUpRight01Icon,
-  SparklesIcon,
-  SentIcon,
-  ViewIcon,
-  EyeOffIcon,
-  StarIcon,
-  Loading01Icon,
-  Building01Icon,
-  Briefcase01Icon,
-  UserIcon,
-  UserMultiple02Icon,
-  UserCheck01Icon,
-  UserBlock01Icon,
-  Award01Icon,
-  Tag01Icon,
-  Copy01Icon,
-  FilterIcon,
-  Refresh01Icon,
-  LockIcon,
-  File01Icon,
-  Download01Icon,
-  Layers01Icon,
-  Archive01Icon,
-  Edit01Icon,
-  Comment01Icon,
-  HelpCircleIcon,
-  InformationCircleIcon,
-  MoreHorizontalIcon,
-  PauseCircleIcon,
-  PlayCircleIcon,
-  GraduationCapIcon,
-  GlobeIcon,
-  Location01Icon,
-  PaintBoardIcon,
-  Shield01Icon,
-  Maximize01Icon,
-  Grid02Icon,
-  Menu01Icon,
-  CheckmarkSquare01Icon,
-  SquareIcon,
-  Flag03Icon,
-  Image01Icon,
-  Link01Icon,
-} from "@hugeicons/core-free-icons";
+import React from 'react';
+
+import { HugeiconsIcon } from '@hugeicons/react';
+
+import { Search01Icon, PlusSignIcon, Cancel01Icon, Tick01Icon, CheckmarkCircle01Icon, CancelCircleIcon, Delete02Icon, AlertCircleIcon, Alert02Icon, Clock01Icon, Calendar01Icon, ArrowRight01Icon, ArrowLeft01Icon, ArrowUp01Icon, ArrowDown01Icon, Sorting01Icon, ArrowUpRight01Icon, SparklesIcon, SentIcon, ViewIcon, EyeOffIcon, StarIcon, Loading01Icon, Building01Icon, Briefcase01Icon, UserIcon, UserMultiple02Icon, UserCheck01Icon, UserBlock01Icon, Award01Icon, Tag01Icon, Copy01Icon, FilterIcon, Refresh01Icon, LockIcon, File01Icon, Download01Icon, Layers01Icon, Archive01Icon, Edit01Icon, Comment01Icon, HelpCircleIcon, InformationCircleIcon, MoreHorizontalIcon, PauseCircleIcon, PlayCircleIcon, GraduationCapIcon, GlobeIcon, Location01Icon, PaintBoardIcon, Shield01Icon, Maximize01Icon, Grid02Icon, Menu01Icon, CheckmarkSquare01Icon, SquareIcon, Flag03Icon, Image01Icon, Link01Icon } from '@hugeicons/core-free-icons';
 
 export interface HugeIconProps extends React.SVGProps<SVGSVGElement> {
   size?: number | string;

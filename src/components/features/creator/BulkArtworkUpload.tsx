@@ -2,31 +2,24 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Upload,
-  X,
-  Loader2,
-  Check,
-  Trash2,
-  ChevronDown,
-  ChevronUp,
-  Plus,
-  Star,
-} from 'lucide-react';
+import { Upload, X, Loader2, Check, Trash2, ChevronDown, ChevronUp, Plus, Star } from 'lucide-react';
+
 import { createClient } from '@/lib/supabase/client';
 import { createArtworksBulkAction, type BulkArtworkInput } from '@/actions/artworkActions';
-import type { FreemiumStatus } from '@/lib/freemium/check';
-import type { CollectionItem } from '@/actions/collectionActions';
-import type { Profile } from '@/types/database';
+import { FreemiumStatus } from '@/lib/freemium/check';
+
+import { CollectionItem } from '@/actions/collectionActions';
+
+import { Profile } from '@/types/database';
+
 import { validateImageFile } from '@/lib/media/imagePipeline';
 import { processBatchUpload, type BatchProgressEvent } from '@/lib/media/batchUploadQueue';
-import {
-  formatIndianCurrency,
-  parseIndianCurrency,
-} from '@/lib/constants/currency';
+import { formatIndianCurrency, parseIndianCurrency } from '@/lib/constants/currency';
+
 import { buildMediumOptions, getCustomMediums } from '@/lib/constants/mediums';
 import { buildStyleOptions, getCustomStyles } from '@/lib/constants/styles';
 import { DIMENSION_UNIT_OPTIONS, getUnitSymbol } from '@/lib/constants/dimensions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -716,10 +709,16 @@ export default function BulkArtworkUpload({
       };
 
       // 1. Concurrently compress and upload all image files
+      const {
+        data: { user: authUser },
+      } = await supabase.auth.getUser();
+      if (!authUser) {
+        throw new Error('Your session has expired. Please sign in again.');
+      }
       const batchResult = await processBatchUpload(
         flatTasks.map(t => t.file),
         supabase,
-        userId,
+        authUser.id || userId,
         onProgress
       );
 
@@ -823,7 +822,7 @@ export default function BulkArtworkUpload({
       router.push('/portfolio');
       router.refresh();
     } catch (err: any) {
-      setGlobalError(err?.message || 'An unexpected error occurred during bulk upload.');
+      setGlobalError(getReadableClientError(err, 'An unexpected error occurred during bulk upload.'));
       setIsProcessing(false);
       setProcessingProgress(null);
     }

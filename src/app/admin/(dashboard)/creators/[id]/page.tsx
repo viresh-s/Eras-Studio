@@ -1,12 +1,9 @@
-import React from "react";
-import { notFound } from "next/navigation";
-import {
-  creatorsRepo,
-  artworksRepo,
-  corMembersRepo,
-  safeAsync,
-} from "@/lib/data";
-import { CreatorDetailClient } from "./CreatorDetailClient";
+
+import { notFound } from 'next/navigation';
+
+import { creatorsRepo, artworksRepo, corMembersRepo, safeAsync } from '@/lib/data';
+
+import { CreatorDetailClient } from './CreatorDetailClient';
 
 export const dynamic = "force-dynamic";
 

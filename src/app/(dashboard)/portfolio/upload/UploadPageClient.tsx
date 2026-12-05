@@ -1,12 +1,15 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import { useState, Suspense } from 'react';
+
 import { useSearchParams } from 'next/navigation';
 import ArtworkUploadForm from '@/components/features/creator/ArtworkUploadForm';
 import BulkArtworkUpload from '@/components/features/creator/BulkArtworkUpload';
-import type { FreemiumStatus } from '@/lib/freemium/check';
-import type { CollectionItem } from '@/actions/collectionActions';
-import type { Profile } from '@/types/database';
+import { FreemiumStatus } from '@/lib/freemium/check';
+
+import { CollectionItem } from '@/actions/collectionActions';
+
+import { Profile } from '@/types/database';
 
 interface UploadPageClientProps {
   userId: string;

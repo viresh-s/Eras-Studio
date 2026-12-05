@@ -1,8 +1,12 @@
-import React, { Suspense } from "react";
-import type { Metadata } from "next";
-import { getSubscriptionStats, getSubscribers } from "@/lib/data/subscriptions";
-import { SubscriptionsClient } from "./SubscriptionsClient";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Suspense } from 'react';
+
+import { Metadata } from 'next';
+
+import { getSubscriptionStats, getSubscribers } from '@/lib/data/subscriptions';
+
+import { SubscriptionsClient } from './SubscriptionsClient';
+
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = {
   title: "Subscriptions | ERAS Studio Admin",

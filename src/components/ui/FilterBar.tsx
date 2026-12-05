@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
-import { Search, X, RotateCcw } from "lucide-react";
+import React from 'react';
+
+import { Search, X, RotateCcw } from 'lucide-react';
 
 export interface FilterOption {
   label: string;

@@ -1,8 +1,12 @@
-import React, { Suspense } from "react";
-import type { Metadata } from "next";
-import { reportsRepo } from "@/lib/data";
-import { ReportsClient } from "./ReportsClient";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Suspense } from 'react';
+
+import { Metadata } from 'next';
+
+import { reportsRepo } from '@/lib/data';
+
+import { ReportsClient } from './ReportsClient';
+
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = {
   title: "Reports & Moderation | ErasStudio® Admin",

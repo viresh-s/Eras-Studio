@@ -1,23 +1,26 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Creator, Artwork, CorMember, CreatorStatus } from "@/lib/types";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui";
-import { updateCreatorAction, deleteCreatorAction } from "@/app/admin/actions";
-import { MaskedId } from "@/components/admin/MaskedId";
-import {
-  ArrowLeft,
-  Sparkles,
-  Link as LinkIcon,
-  Image as ImageIcon,
-  Award,
-  AlertTriangle,
-} from "@/components/admin/icons";
+import { useState } from 'react';
+
+import Link from 'next/link';
+
+import { useRouter } from 'next/navigation';
+
+import { Creator, Artwork, CorMember, CreatorStatus } from '@/lib/types';
+
+import { Badge } from '@/components/ui/Badge';
+
+import { Button } from '@/components/ui/Button';
+
+import { Modal } from '@/components/ui/Modal';
+
+import { useToast } from '@/components/ui';
+
+import { updateCreatorAction, deleteCreatorAction } from '@/app/admin/actions';
+
+import { MaskedId } from '@/components/admin/MaskedId';
+
+import { ArrowLeft, Sparkles, Link as LinkIcon, Image as ImageIcon, Award, AlertTriangle } from '@/components/admin/icons';
 
 interface CreatorDetailClientProps {
   creator: Creator;
@@ -373,12 +376,12 @@ export function CreatorDetailClient({
                     <div className="col-span-2 font-medium text-[#141413]">{creatorState.awards}</div>
                   </div>
                 )}
-                {creatorState.socialLinks && Object.entries(creatorState.socialLinks).some(([_, val]) => Boolean(val)) && (
+                {creatorState.socialLinks && Object.values(creatorState.socialLinks).some((val) => Boolean(val)) && (
                   <div className="grid grid-cols-3 gap-2">
                     <div className="text-[#6E6E69]">Social Links</div>
                     <div className="col-span-2 flex flex-wrap gap-2">
                       {Object.entries(creatorState.socialLinks)
-                        .filter(([_, val]) => Boolean(val))
+                        .filter(([, val]) => Boolean(val))
                         .map(([platform, handle]) => {
                           const url = handle.startsWith("http")
                             ? handle

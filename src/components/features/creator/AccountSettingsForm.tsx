@@ -3,25 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { changeEmail, changePassword, deleteAccount } from '@/actions/accountActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import {
-  Mail,
-  Lock,
-  Shield,
-  ShieldCheck,
-  AlertTriangle,
-  Trash2,
-  Eye,
-  EyeOff,
-  CheckCircle2,
-  AlertCircle,
-  KeyRound,
-  Calendar,
-  Check,
-  ArrowRight,
-  Fingerprint,
-} from 'lucide-react';
+import { Mail, Lock, Shield, ShieldCheck, AlertTriangle, Trash2, Eye, EyeOff, CheckCircle2, AlertCircle, KeyRound, Calendar, Check, ArrowRight, Fingerprint } from 'lucide-react';
 
 interface AccountSettingsFormProps {
   currentEmail: string;
@@ -114,7 +99,7 @@ export default function AccountSettingsForm({
         setNewEmail('');
       }
     } catch (err: any) {
-      setEmailState({ error: err.message || 'Unable to update email. Please try again.' });
+      setEmailState({ error: getReadableClientError(err, 'Unable to update email. Please try again.') });
     } finally {
       setEmailSubmitting(false);
     }
@@ -145,7 +130,7 @@ export default function AccountSettingsForm({
         setConfirmPassword('');
       }
     } catch (err: any) {
-      setPasswordState({ error: err.message || 'Unable to update password. Please try again.' });
+      setPasswordState({ error: getReadableClientError(err, 'Unable to update password. Please try again.') });
     } finally {
       setPasswordSubmitting(false);
     }
@@ -170,7 +155,7 @@ export default function AccountSettingsForm({
         setDeleteSubmitting(false);
       }
     } catch (err: any) {
-      setDeleteState({ error: err.message || 'Failed to process account deletion.' });
+      setDeleteState({ error: getReadableClientError(err, 'Failed to process account deletion.') });
       setDeleteSubmitting(false);
     }
   };

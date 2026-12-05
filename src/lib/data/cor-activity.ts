@@ -1,7 +1,8 @@
-import { CorActivity } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
+import { CorActivity } from '../types';
 
-let activityStore: CorActivity[] = [];
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
+
+const activityStore: CorActivity[] = [];
 
 function mapEventToActivity(row: any): CorActivity {
   const app = row.cor_applications || {};
@@ -24,11 +25,11 @@ export const corActivityRepo = {
   /**
    * List recent real activities from live database events
    */
-  async list(limit = 20, creatorId?: string, memberId?: string): Promise<CorActivity[]> {
+  async list(limit = 20, creatorId?: string): Promise<CorActivity[]> {
     const supabase = getSupabaseAdmin();
     if (supabase) {
       try {
-        let query = (supabase.from("cor_application_events") as any)
+        const query = (supabase.from("cor_application_events") as any)
           .select(`
             *,
             cor_applications (

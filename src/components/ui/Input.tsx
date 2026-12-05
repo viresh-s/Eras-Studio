@@ -1,7 +1,7 @@
 'use client';
 
 import React, { forwardRef } from 'react';
-import type { InputHTMLAttributes } from 'react';
+import { InputHTMLAttributes } from 'react';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -59,6 +59,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         </div>
         {error ? (
           <p className="text-[11px] text-red-500 font-normal mt-1">{error}</p>
+        ) : helperText ? (
+          <p className="text-[11px] text-[#6E6E69] font-normal mt-1">{helperText}</p>
         ) : null}
       </div>
     );

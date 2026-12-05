@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { ChatListSkeleton } from '@/components/ui/Skeleton';
 
 export default function MessagesLoading() {

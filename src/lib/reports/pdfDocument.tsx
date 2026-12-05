@@ -1,17 +1,7 @@
-import React from "react";
-import {
-  Document,
-  Page,
-  View,
-  Text,
-  StyleSheet,
-  Svg,
-  Rect,
-  Circle,
-  Line,
-  G,
-} from "@react-pdf/renderer";
-import { ReportData } from "./reportData";
+
+import { Document, Page, View, Text, StyleSheet, Svg, Rect, Line } from '@react-pdf/renderer';
+
+import { ReportData } from './reportData';
 
 const styles = StyleSheet.create({
   page: {

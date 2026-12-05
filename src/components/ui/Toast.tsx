@@ -1,7 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback } from "react";
-import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+import React, { createContext, useContext, useState, useCallback } from 'react';
+
+import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 export type ToastVariant = "default" | "success" | "danger" | "info";
 

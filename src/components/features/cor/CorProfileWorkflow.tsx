@@ -1,36 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
+
 import { useRouter } from 'next/navigation';
-import {
-  User,
-  Palette,
-  MapPin,
-  History,
-  Globe,
-  Award,
-  Target,
-  Plane,
-  Building,
-  Wrench,
-  DollarSign,
-  Users,
-  FileCheck,
-  ShieldAlert,
-  SlidersHorizontal,
-  ArrowRight,
-  ArrowLeft,
-  Check,
-  Save,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
-import type { CorFullProfile, ArtistIntakeQuestionnaire } from '@/types/cor';
+import { User, Palette, MapPin, History, Globe, Award, Target, Plane, Building, Wrench, DollarSign, Users, FileCheck, ShieldAlert, SlidersHorizontal, ArrowRight, ArrowLeft, Check, Save, CheckCircle2, AlertCircle } from 'lucide-react';
+
+import { CorFullProfile, ArtistIntakeQuestionnaire } from '@/types/cor';
+
 import { saveArtistIntakeAction, submitCorProfileFinalAction } from '@/actions/corActions';
-import Button from '@/components/ui/Button';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 interface CorProfileWorkflowProps {
   initialProfile: CorFullProfile;
@@ -178,17 +156,21 @@ export default function CorProfileWorkflow({ initialProfile }: CorProfileWorkflo
     try {
       const res = await saveArtistIntakeAction(formData);
       if (res?.success) {
-        setCompleteness(res.completeness);
+        if (typeof res.completeness === 'number') {
+          setCompleteness(res.completeness);
+        }
         const timeStr = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric' }).format(new Date());
         setLastSaved(`Saved at ${timeStr}`);
         if (!silent) {
           showToast('Draft progress saved successfully.', 'success');
         }
+      } else if (!silent) {
+        showToast(res?.error || 'Failed to save draft progress.', 'error');
       }
     } catch (err: any) {
       console.error('Save draft error:', err);
       if (!silent) {
-        showToast(err.message || 'Failed to save draft progress.', 'error');
+        showToast(getReadableClientError(err, 'Failed to save draft progress.'), 'error');
       }
     } finally {
       setSaving(false);
@@ -218,17 +200,23 @@ export default function CorProfileWorkflow({ initialProfile }: CorProfileWorkflo
     setSubmitting(true);
     try {
       // First ensure latest form data is saved
-      await saveArtistIntakeAction(formData);
+      const saveRes = await saveArtistIntakeAction(formData);
+      if (saveRes && !saveRes.success) {
+        showToast(saveRes.error || 'Failed to save profile details.', 'error');
+        return;
+      }
       // Submit profile and create pending request
       const res = await submitCorProfileFinalAction();
       if (res?.success) {
         showToast('Your COR profile and questionnaire have been submitted!', 'success');
         setShowReviewModal(false);
         router.push('/cor');
+      } else {
+        showToast(res?.error || 'Failed to submit profile. Please review required fields.', 'error');
       }
     } catch (err: any) {
       console.error('Submission error:', err);
-      showToast(err.message || 'Failed to submit profile. Please review required fields.', 'error');
+      showToast(getReadableClientError(err, 'Failed to submit profile. Please review required fields.'), 'error');
     } finally {
       setSubmitting(false);
     }

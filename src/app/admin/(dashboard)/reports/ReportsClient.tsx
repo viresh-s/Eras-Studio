@@ -1,63 +1,38 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
-import Image from "next/image";
-import {
-  Search,
-  X,
-  Eye,
-  CheckCircle2,
-  XCircle,
-  EyeOff,
-  Trash2,
-  UserX,
-  UserCheck,
-  ExternalLink,
-  Clock,
-  AlertTriangle,
-  Info,
-  Check,
-  ChevronDown,
-} from "@/components/admin/icons";
-import { ReportsIcon } from "@/components/admin/icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Cancel01Icon,
-  EyeOffIcon,
-  ViewIcon,
-  UserBlock01Icon,
-  Delete02Icon,
-  CheckmarkCircle01Icon,
-  Refresh01Icon,
-} from "@hugeicons-pro/core-stroke-rounded";
-import { Report, ReportStatus } from "@/lib/types";
-import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
-import { Modal } from "@/components/ui/Modal";
-import { ExportDropdown } from "@/components/admin/ExportDropdown";
-import { AdminUserLink } from "@/components/admin/AdminUserLink";
-import { Pagination } from "@/components/ui/Pagination";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { useToast } from "@/components/ui";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/Table";
-import {
-  dismissReportAction,
-  resolveReportAction,
-  reopenReportAction,
-  hideArtworkModerationAction,
-  unhideArtworkModerationAction,
-  removeArtworkModerationAction,
-  suspendUserModerationAction,
-  revertSuspendUserModerationAction,
-} from "@/app/admin/actions";
+import { useState, useMemo, useEffect } from 'react';
 
+import Image from 'next/image';
+
+import { Search, X, Eye, CheckCircle2, XCircle, EyeOff, Trash2, UserX, UserCheck, Clock, ChevronDown } from '@/components/admin/icons';
+
+import { ReportsIcon } from '@/components/admin/icons';
+
+import { HugeiconsIcon } from '@hugeicons/react';
+
+import { Cancel01Icon, EyeOffIcon, ViewIcon, UserBlock01Icon, Delete02Icon, CheckmarkCircle01Icon, Refresh01Icon } from '@hugeicons-pro/core-stroke-rounded';
+
+import { Report, ReportStatus } from '@/lib/types';
+
+import { Button } from '@/components/ui/Button';
+
+import { Drawer } from '@/components/ui/Drawer';
+
+import { Modal } from '@/components/ui/Modal';
+
+import { ExportDropdown } from '@/components/admin/ExportDropdown';
+
+import { AdminUserLink } from '@/components/admin/AdminUserLink';
+
+import { Pagination } from '@/components/ui/Pagination';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import { useToast } from '@/components/ui';
+
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
+
+import { dismissReportAction, resolveReportAction, reopenReportAction, hideArtworkModerationAction, unhideArtworkModerationAction, removeArtworkModerationAction, suspendUserModerationAction, revertSuspendUserModerationAction } from '@/app/admin/actions';
 
 interface ReportsClientProps {
   initialReports: Report[];

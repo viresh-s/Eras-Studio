@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createChatSession } from '@/actions/chatActions';
+import { getReadableClientError } from '@/lib/utils/errorMessage';
 
 interface ExpressInterestButtonProps {
   artworkId: string;
@@ -28,6 +29,7 @@ export default function ExpressInterestButton({
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [showInput, setShowInput] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   
   const defaultMessage = isPriceOnRequest
     ? `Hello, I would like to request the price and acquisition details for ${artworkTitle ? `"${artworkTitle}"` : 'this artwork'}.`
@@ -64,14 +66,20 @@ export default function ExpressInterestButton({
   }
 
   const handleExpressInterest = async () => {
+    setErrorMsg(null);
     setIsLoading(true);
 
     try {
-      await createChatSession(artworkId, userId, creatorId, message.trim() || defaultMessage);
+      const res = await createChatSession(artworkId, userId, creatorId, message.trim() || defaultMessage);
+      if (!res?.success) {
+        setErrorMsg(res?.error || 'Failed to send request. Please try again.');
+        return;
+      }
       setIsRequested(true);
       setShowInput(false);
     } catch (err) {
       console.error('Failed to send price/interest request:', err);
+      setErrorMsg(getReadableClientError(err, 'Failed to send request. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -86,7 +94,12 @@ export default function ExpressInterestButton({
   return (
     <>
       <button
-        onClick={() => !isRequested && setShowInput(true)}
+        onClick={() => {
+          if (!isRequested) {
+            setErrorMsg(null);
+            setShowInput(true);
+          }
+        }}
         disabled={isLoading || isRequested}
         className={`px-5 py-2.5 rounded-full text-xs font-medium transition-colors flex items-center gap-2 shadow-2xs cursor-pointer ${
           isRequested 
@@ -138,11 +151,17 @@ export default function ExpressInterestButton({
                 rows={4}
                 placeholder={isPriceOnRequest ? "Ask about pricing, dimensions, and acquisition details..." : "Add a custom message..."}
               />
-              <p className="text-[11px] text-[#6E6E69] mb-6 font-normal">
+              <p className="text-[11px] text-[#6E6E69] mb-4 font-normal">
                 {isPriceOnRequest
                   ? "This will start a conversation with the creator to receive price and acquisition terms."
                   : "This message will start a new conversation with the creator."}
               </p>
+
+              {errorMsg && (
+                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {errorMsg}
+                </div>
+              )}
               
               <div className="flex items-center justify-end gap-2.5">
                 <button

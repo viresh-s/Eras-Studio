@@ -1,18 +1,9 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
-import {
-  Building,
-  MapPin,
-  ExternalLink,
-  CheckCircle2,
-  ArrowRight,
-  ShieldCheck,
-  ArrowLeft,
-  Mail,
-} from 'lucide-react';
-import type { CorOpportunity, CorApplication } from '@/types/cor';
+import { Building, MapPin, ExternalLink, CheckCircle2, ArrowRight, ShieldCheck, ArrowLeft, Mail } from 'lucide-react';
+
+import { CorOpportunity, CorApplication } from '@/types/cor';
 
 interface CorOpportunityDetailClientProps {
   opportunity: CorOpportunity;

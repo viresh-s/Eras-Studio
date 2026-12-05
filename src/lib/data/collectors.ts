@@ -1,6 +1,8 @@
-import { Collector, CollectorFilters, CollectorStatus } from "../types";
-import { getSupabaseAdmin } from "../supabase/server";
-import { seedUsers } from "./seed";
+import { Collector, CollectorFilters, CollectorStatus } from '../types';
+
+import { getSupabaseAdmin } from '../supabase/server';
+
+import { seedUsers } from './seed';
 
 const seedCollectors: Collector[] = seedUsers
   .filter((u) => u.role === "collector")

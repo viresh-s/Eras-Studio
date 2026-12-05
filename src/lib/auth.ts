@@ -1,30 +1,21 @@
-import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
-import { AdminUser } from "./types";
-import { AppRole, Permission, hasPermission, isAdminOrModerator } from "./security/rbac";
-import { createClient } from "./supabase/server";
-import {
-  establishAdminSession,
-  validateAdminSession,
-  terminateAdminSession,
-  ADMIN_INACTIVITY_TIMEOUT_MS,
-} from "./security/adminSessionManager";
-import {
-  isAuthorizedAdminEmail,
-  isAuthorizedAdminUserId,
-  resolveLoginIdentifier,
-} from "./security/adminWhitelist";
+import { SignJWT, jwtVerify } from 'jose';
+
+import { cookies } from 'next/headers';
+
+import { AdminUser } from './types';
+
+import { AppRole, Permission, hasPermission, isAdminOrModerator } from './security/rbac';
+
+import { createClient } from './supabase/server';
+
+import { validateAdminSession } from './security/adminSessionManager';
+
+import { isAuthorizedAdminEmail, resolveLoginIdentifier } from './security/adminWhitelist';
 
 export const AUTH_COOKIE_NAME = "erasstudio_admin_session";
 
-export const DEFAULT_ADMIN: AdminUser = {
-  id: "adm_01",
-  name: "Elena Vance",
-  email: "elena@erasstudio.com",
-  role: "super_admin",
-  avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80",
-  lastLoginAt: "Active Session",
-};
+const DEFAULT_ADMIN_AVATAR_URL =
+  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80";
 
 export interface SessionPayload {
   id: string;
@@ -142,7 +133,7 @@ export async function verifyCredentials(
         name: profile?.full_name || authData.user.user_metadata?.full_name || "Administrator",
         email: authData.user.email || authEmail,
         role: "super_admin",
-        avatarUrl: DEFAULT_ADMIN.avatarUrl,
+        avatarUrl: DEFAULT_ADMIN_AVATAR_URL,
         lastLoginAt: new Date().toISOString(),
       },
     };

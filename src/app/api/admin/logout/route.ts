@@ -1,9 +1,14 @@
-import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { COOKIE_OPTIONS, verifySessionToken } from "@/lib/auth";
-import { terminateAdminSession } from "@/lib/security/adminSessionManager";
-import { reportsRepo } from "@/lib/data";
-import { createClient } from "@/lib/supabase/server";
+import { NextResponse } from 'next/server';
+
+import { cookies } from 'next/headers';
+
+import { COOKIE_OPTIONS, verifySessionToken } from '@/lib/auth';
+
+import { terminateAdminSession } from '@/lib/security/adminSessionManager';
+
+import { reportsRepo } from '@/lib/data';
+
+import { createClient } from '@/lib/supabase/server';
 
 export async function POST() {
   try {

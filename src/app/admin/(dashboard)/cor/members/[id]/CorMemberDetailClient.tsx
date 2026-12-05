@@ -1,40 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
-import {
-  CorMember,
-  CorRequest,
-  CorApplication,
-  CorOpportunity,
-  CorAdminNote,
-  CorActivity,
-} from "@/lib/types";
-import { CorMemberBadge, CorApplicationBadge } from "@/components/cor/CorStatusBadge";
-import { ApplyForMemberModal } from "@/components/cor/ApplyForMemberModal";
-import { rankOpportunitiesForMember } from "@/lib/data/cor-matching";
-import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui";
-import {
-  addCorAdminNoteAction,
-  deleteCorAdminNoteAction,
-  updateCorMemberNotesAction,
-} from "@/app/admin/actions";
-import {
-  ArrowLeft01Icon,
-  SentIcon,
-  Briefcase01Icon,
-  Globe02Icon,
-  File01Icon,
-  StarIcon,
-  Shield01Icon,
-  PlusSignIcon,
-  Delete02Icon,
-  ArrowUpRight01Icon,
-  CheckmarkCircle01Icon,
-  Calendar01Icon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import React, { useState } from 'react';
+
+import Link from 'next/link';
+
+import { CorMember, CorRequest, CorApplication, CorOpportunity, CorAdminNote, CorActivity } from '@/lib/types';
+
+import { CorMemberBadge, CorApplicationBadge } from '@/components/cor/CorStatusBadge';
+
+import { ApplyForMemberModal } from '@/components/cor/ApplyForMemberModal';
+
+import { rankOpportunitiesForMember } from '@/lib/data/cor-matching';
+
+import { useToast } from '@/components/ui';
+
+import { addCorAdminNoteAction, deleteCorAdminNoteAction, updateCorMemberNotesAction } from '@/app/admin/actions';
+
+import { ArrowLeft01Icon, SentIcon, Briefcase01Icon, StarIcon, Shield01Icon, PlusSignIcon, Delete02Icon, ArrowUpRight01Icon, CheckmarkCircle01Icon } from '@hugeicons/core-free-icons';
+
+import { HugeiconsIcon } from '@hugeicons/react';
 
 interface CorMemberDetailClientProps {
   member: CorMember;
@@ -75,7 +59,7 @@ export function CorMemberDetailClient({
   const [isAddingNote, setIsAddingNote] = useState(false);
 
   // Strategy & Internal Notes on Member Profile
-  const [internalNotes, setInternalNotes] = useState(member.internalNotes || "");
+  const internalNotes = member.internalNotes || "";
   const [careerStrategy, setCareerStrategy] = useState(member.careerStrategy || "");
   const [isSavingNotes, setIsSavingNotes] = useState(false);
 

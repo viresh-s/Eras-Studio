@@ -1,11 +1,11 @@
-import React from 'react';
+
 import Link from 'next/link';
 import { createClient, getAuthenticatedUser, getAuthenticatedProfile } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { isProUser } from '@/lib/security/authGuard';
 import { CorService } from '@/lib/services/corService';
 import CorLandingPage from '@/components/features/cor/CorLandingPage';
-import CorIntroSection from '@/components/features/cor/CorIntroSection';
+
 import CorRequestPending from '@/components/features/cor/CorRequestPending';
 import CorRequestDeclined from '@/components/features/cor/CorRequestDeclined';
 import CorPageHeader from '@/components/features/cor/CorPageHeader';
@@ -15,7 +15,7 @@ import CorPipelineGrid from '@/components/features/cor/CorPipelineGrid';
 import CorConsultationCard from '@/components/features/cor/CorConsultationCard';
 import CorRecentActivity from '@/components/features/cor/CorRecentActivity';
 import CorOpportunityCard from '@/components/features/cor/CorOpportunityCard';
-import { Calendar, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 
 export const metadata = {
   title: 'COR — Curatorial Opportunity & Representation | ErasStudio®',

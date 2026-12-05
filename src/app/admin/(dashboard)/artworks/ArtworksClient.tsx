@@ -1,64 +1,49 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useTransition } from "react";
-import Image from "next/image";
-import { useSearchParams } from "next/navigation";
-import {
-  Plus,
-  Search,
-  X,
-  Trash2,
-  Edit3,
-  CheckCircle2,
-  XCircle,
-  Archive,
-  Eye,
-  EyeOff,
-  Star,
-  Check,
-  Loader2,
-  ExternalLink,
-  Tag,
-  Maximize2,
-  LayoutGrid,
-  List,
-  CheckSquare,
-  Square,
-  MinusSquare,
-  Flag,
-} from "@/components/admin/icons";
-import { ArtworksIcon } from "@/components/admin/icons";
-import { TriangleAlertIcon, SaveIcon } from "@/components/ui/icons";
-import { MaskedId } from "@/components/admin/MaskedId";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ViewIcon, EyeOffIcon, Flag03Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { Artwork, ArtworkStatus, Creator } from "@/lib/types";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
-import { Modal } from "@/components/ui/Modal";
-import { Pagination } from "@/components/ui/Pagination";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Input } from "@/components/ui/Input";
-import { useToast } from "@/components/ui";
-import {
-  updateArtworkAction,
-  bulkUpdateArtworksAction,
-  deleteArtworkAction,
-  createArtworkAction,
-  createReportAction,
-} from "@/app/admin/actions";
-import { AdminUserLink } from "@/components/admin/AdminUserLink";
-import { ExportDropdown } from "@/components/admin/ExportDropdown";
-import ArtworkUploadForm from "@/components/features/creator/ArtworkUploadForm";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/Table";
+import React, { useState, useMemo, useEffect } from 'react';
+
+import Image from 'next/image';
+
+import { useSearchParams } from 'next/navigation';
+
+import { Plus, Search, X, Trash2, Edit3, CheckCircle2, XCircle, Archive, Eye, Check, LayoutGrid, List, CheckSquare, Square, MinusSquare } from '@/components/admin/icons';
+
+import { ArtworksIcon } from '@/components/admin/icons';
+
+import { TriangleAlertIcon } from '@/components/ui/icons';
+
+import { MaskedId } from '@/components/admin/MaskedId';
+
+import { HugeiconsIcon } from '@hugeicons/react';
+
+import { ViewIcon, EyeOffIcon, Flag03Icon } from '@hugeicons-pro/core-stroke-rounded';
+
+import { Artwork, ArtworkStatus, Creator } from '@/lib/types';
+
+
+import { Button } from '@/components/ui/Button';
+
+import { Drawer } from '@/components/ui/Drawer';
+
+import { Modal } from '@/components/ui/Modal';
+
+import { Pagination } from '@/components/ui/Pagination';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import { Input } from '@/components/ui/Input';
+
+import { useToast } from '@/components/ui';
+
+import { updateArtworkAction, bulkUpdateArtworksAction, deleteArtworkAction, createReportAction } from '@/app/admin/actions';
+
+import { AdminUserLink } from '@/components/admin/AdminUserLink';
+
+import { ExportDropdown } from '@/components/admin/ExportDropdown';
+
+import ArtworkUploadForm from '@/components/features/creator/ArtworkUploadForm';
+
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
 
 interface ArtworksClientProps {
   initialArtworks: Artwork[];
@@ -90,16 +75,8 @@ function formatDate(dateStr: string): string {
   }
 }
 
-function getInitials(name: string): string {
-  if (!name) return "A";
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
 export function ArtworksClient({
   initialArtworks,
-  distinctCreators,
   distinctMedia,
   creators = [],
 }: ArtworksClientProps) {
@@ -267,7 +244,6 @@ export function ArtworksClient({
   }, [artworks, debouncedSearch, statusFilter, creatorFilter, mediumFilter]);
 
   // Pagination slice
-  const totalPages = Math.ceil(filteredArtworks.length / pageSize) || 1;
   const paginatedArtworks = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return filteredArtworks.slice(start, start + pageSize);
@@ -305,12 +281,6 @@ export function ArtworksClient({
           </span>
         );
     }
-  };
-
-  // Open Drawer Handler
-  const openDetailDrawer = (art: Artwork) => {
-    setSelectedArtwork(art);
-    setIsDrawerOpen(true);
   };
 
   // Status Change (Optimistic)

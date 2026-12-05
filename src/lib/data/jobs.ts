@@ -1,5 +1,6 @@
-import { Job, JobFilters } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
+import { Job, JobFilters } from '../types';
+
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
 
 let jobsStore: Job[] = [];
 

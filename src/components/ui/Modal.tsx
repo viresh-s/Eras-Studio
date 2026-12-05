@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+
 import { X } from 'lucide-react';
 
 export interface ModalProps {

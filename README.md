@@ -2,8 +2,8 @@
 
 > **Enterprise Fine Art Discovery, Artist Representation & Provenance Management Platform**
 
-[![Next.js](https://img.shields.io/badge/Next.js-15.3-black?style=flat&logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.0-blue?style=flat&logo=react)](https://react.dev/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.3-black?style=flat&logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.2-blue?style=flat&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict_0_Errors-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS_v4-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Database-Supabase_PostgreSQL-3ECF8E?style=flat&logo=supabase)](https://supabase.com/)
@@ -13,7 +13,7 @@
 
 ## 1. Overview
 
-**Eras Studio** is an enterprise-grade digital art marketplace and artist ecosystem designed to connect contemporary fine artists, collectors, and galleries. Built on a serverless Backend-as-a-Service (BaaS) architecture with Next.js 15 and Supabase PostgreSQL, Eras provides end-to-end tooling for artwork cataloging, direct buyer-creator inquiries, certificate provenance verification, and professional artist career development via the **Circle of Realism (COR)** framework.
+**Eras Studio** is an enterprise-grade digital art marketplace and artist ecosystem designed to connect contemporary fine artists, collectors, and galleries. Built on a serverless Backend-as-a-Service (BaaS) architecture with Next.js 16 and Supabase PostgreSQL, Eras provides end-to-end tooling for artwork cataloging, direct buyer-creator inquiries, certificate provenance verification, and professional artist career development via the **Circle of Realism (COR)** framework.
 
 The platform is designed to adhere to strict corporate engineering standards, prioritizing data privacy, low-latency rendering, accessibility, and robust defense against web application threats.
 
@@ -50,9 +50,9 @@ The platform is designed to adhere to strict corporate engineering standards, pr
 └──────────────────────────────┬──────────────────────────────┘
                                │ HTTPS / TLS 1.3
 ┌──────────────────────────────▼──────────────────────────────┐
-│                    Next.js 15 Edge / SSR                    │
+│                    Next.js 16 Edge / SSR                    │
 │   • HTTP Security Headers (HSTS, CSP, SAMEORIGIN, nosniff)  │
-│   • Middleware Session Authentication                       │
+│   • Proxy Session Authentication (`src/proxy.ts`)           │
 │   • Next.js Server Actions (Stateless Controllers)          │
 │   • Sliding-Window Rate Limiting & Input Sanitization       │
 └──────────────────────────────┬──────────────────────────────┘
@@ -67,7 +67,7 @@ The platform is designed to adhere to strict corporate engineering standards, pr
 
 | Layer | Technology | Key Responsibility |
 |---|---|---|
-| **Framework** | Next.js 15.3 (App Router) | Hybrid Server Components (RSC) and Client Islands |
+| **Framework** | Next.js 16.3 (App Router) | Hybrid Server Components (RSC) and Client Islands |
 | **Language** | TypeScript (Strict Mode) | 100% type coverage, 0 compilation warnings |
 | **Styling** | Tailwind CSS v4 + Vanilla CSS | Minimalist monochrome design system, WCAG AA compliance |
 | **Database** | PostgreSQL via Supabase | Normalized schema, foreign key cascades, RLS policies |
@@ -126,7 +126,9 @@ eras-app/
     ├── lib/
     │   ├── security/            # Security subsystem (authGuard, rateLimiter, validators, logger)
     │   ├── services/            # Business logic and external integrations
-    │   └── supabase/            # Client and Server Supabase SDK bindings
+    │   ├── supabase/            # Client and Server Supabase SDK bindings
+    │   └── utils/               # Normalized error handling helpers (`errorMessage.ts`)
+    ├── proxy.ts                 # Next.js 16 request proxy & Supabase session refresh
     └── types/                   # Centralized database contracts and TypeScript interfaces
 ```
 

@@ -1,7 +1,8 @@
-import { CorOpportunity, CorOpportunityFilters, CorOpportunityStatus } from "../types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "../supabase/server";
+import { CorOpportunity, CorOpportunityFilters, CorOpportunityStatus } from '../types';
 
-let opportunitiesStore: CorOpportunity[] = [];
+import { getSupabaseAdmin, isSupabaseConfigured } from '../supabase/server';
+
+const opportunitiesStore: CorOpportunity[] = [];
 
 function mapOpportunityFromSupabase(row: any): CorOpportunity {
   const skills = Array.isArray(row.skills) && row.skills.length > 0

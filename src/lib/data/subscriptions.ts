@@ -1,5 +1,6 @@
-import { User } from "../types";
-import { usersRepo } from "./users";
+import { User } from '../types';
+
+import { usersRepo } from './users';
 
 export interface SubscriptionStats {
   freeCount: number;

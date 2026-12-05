@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { X } from "lucide-react";
+import React, { useEffect } from 'react';
+
+import { X } from 'lucide-react';
 
 export interface DrawerProps {
   isOpen: boolean;

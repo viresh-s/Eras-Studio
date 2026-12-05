@@ -1,9 +1,12 @@
 "use server";
 
-import { requireAdminSession } from "@/lib/auth";
-import { getSecurityAuditStats, getRecentSecurityEvents, SecurityLogEntry } from "@/lib/security/logger";
-import { usersRepo } from "@/lib/data";
-import { User } from "@/lib/types";
+import { requireAdminSession } from '@/lib/auth';
+
+import { getSecurityAuditStats, getRecentSecurityEvents, SecurityLogEntry } from '@/lib/security/logger';
+
+import { usersRepo } from '@/lib/data';
+
+import { User } from '@/lib/types';
 
 export interface SecurityCentreData {
   stats: {

@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
+
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Search, Building, Clock, ArrowRight, Briefcase } from 'lucide-react';
-import type { CorApplication, CorApplicationStage } from '@/types/cor';
+import { Search, ArrowRight, Briefcase } from 'lucide-react';
+
+import { CorApplication } from '@/types/cor';
+
 import { COR_APPLICATION_STAGES } from '@/types/cor';
 import CorStatusBadge from './CorStatusBadge';
 

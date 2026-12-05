@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import Navbar from '@/components/features/dashboard/Navbar';
 import Footer from '@/components/features/dashboard/Footer';
-import type { Profile, UserRole } from '@/types/database';
+import { Profile } from '@/types/database';
 
 interface DashboardShellProps {
   profile: Pick<Profile, 'full_name' | 'profile_pic_url'> & {

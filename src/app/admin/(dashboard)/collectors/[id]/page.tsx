@@ -1,11 +1,9 @@
-import React from "react";
-import { notFound } from "next/navigation";
-import {
-  collectorsRepo,
-  inquiriesRepo,
-  safeAsync,
-} from "@/lib/data";
-import { CollectorDetailClient } from "./CollectorDetailClient";
+
+import { notFound } from 'next/navigation';
+
+import { collectorsRepo, inquiriesRepo, safeAsync } from '@/lib/data';
+
+import { CollectorDetailClient } from './CollectorDetailClient';
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +22,11 @@ export async function generateMetadata({ params }: CollectorDetailPageProps) {
 export default async function CollectorDetailPage({ params }: CollectorDetailPageProps) {
   const { id } = await params;
 
-  let [collector, interests] = await Promise.all([
+  const [collector, initialInterests] = await Promise.all([
     safeAsync(collectorsRepo.getById(id), null),
     safeAsync(inquiriesRepo.listInterestsByCollector(id), []),
   ]);
+  let interests = initialInterests;
 
   if (!collector) {
     notFound();

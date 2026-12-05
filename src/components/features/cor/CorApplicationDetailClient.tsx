@@ -1,27 +1,10 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
-import {
-  Building,
-  MapPin,
-  Calendar,
-  Clock,
-  ArrowLeft,
-  ExternalLink,
-  ShieldCheck,
-  User,
-  Mail,
-  Phone,
-  Briefcase,
-  Layers,
-  Info,
-} from 'lucide-react';
-import type {
-  CorApplication,
-  CorApplicationEvent,
-  CorFullProfile,
-} from '@/types/cor';
+import { Building, MapPin, Calendar, ExternalLink, User, Mail, Phone, Briefcase, Info } from 'lucide-react';
+
+import { CorApplication, CorApplicationEvent, CorFullProfile } from '@/types/cor';
+
 import CorStatusBadge from './CorStatusBadge';
 
 interface CorApplicationDetailClientProps {
