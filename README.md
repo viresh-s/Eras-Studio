@@ -185,6 +185,9 @@ npm run typecheck
 # Run static code analysis & linting
 npm run lint
 
+# Run automated unit tests via Vitest
+npm test
+
 # Verify production bundle optimization & SSR compilation
 npm run build
 
@@ -196,11 +199,12 @@ npm run start
 
 ## 8. Continuous Integration & Deployment (CI/CD)
 
-Every push or pull request to `main`, `master`, or `develop` triggers the automated GitHub Actions pipeline ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
-1. **Dependency Audit:** Scans packages for CVE vulnerabilities (`npm audit`).
-2. **Static Analysis:** Executes ESLint checks.
-3. **Type Safety:** Validates type signatures via `tsc --noEmit`.
-4. **Build Verification:** Compiles production assets and server bundles.
+Every push or pull request to `main`, `master`, or `develop` triggers the automated GitHub Actions pipeline ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) running on Node 22.x in parallel jobs before verifying the production bundle:
+1. **Static Analysis (`lint`):** Enforces hardened ESLint rules across the codebase.
+2. **Type Safety (`typecheck`):** Validates strict TypeScript signatures via `tsc --noEmit`.
+3. **Automated Tests (`test`):** Executes the Vitest unit test suite for core utilities, ranking logic, and security validators.
+4. **Security & Dependency Audit (`security-audit`):** Fails on `critical` dependency CVEs and publishes full audit visibility in workflow summaries.
+5. **Build Verification (`build`):** Runs `next build` with `.next/cache` caching once all upstream quality gates succeed.
 
 ---
 

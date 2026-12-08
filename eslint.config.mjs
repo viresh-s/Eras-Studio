@@ -8,16 +8,16 @@ const eslintConfig = defineConfig([
   {
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-unused-vars": "warn",
-      "prefer-const": "warn",
+      "@typescript-eslint/no-unused-vars": "error",
+      "prefer-const": "error",
       "react/no-unescaped-entities": "off",
-      "react-hooks/rules-of-hooks": "warn",
-      "react-hooks/exhaustive-deps": "warn",
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "error",
       "react-hooks/set-state-in-effect": "off",
       "react-hooks/purity": "off",
       "react-hooks/incompatible-library": "off",
       "@next/next/no-img-element": "warn",
-      "@next/next/no-location-assign-relative-destination": "warn",
+      "@next/next/no-location-assign-relative-destination": "error",
     },
   },
   // Override default ignores of eslint-config-next.
@@ -26,6 +26,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "coverage/**",
     "next-env.d.ts",
   ]),
 ]);
