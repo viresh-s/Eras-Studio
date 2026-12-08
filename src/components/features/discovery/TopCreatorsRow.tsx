@@ -108,9 +108,6 @@ export default function TopCreatorsRow({ creators, isLoading }: TopCreatorsRowPr
           <h2 className="font-serif text-2xl sm:text-3xl text-[#141413] font-bold tracking-tight">
             Top Creators
           </h2>
-          <p className="text-xs sm:text-sm text-[#73736C] mt-0.5 font-normal">
-            Ranked in real-time by patron demand, acquisitions, and verified studio portfolio.
-          </p>
         </div>
 
         {/* Desktop Carousel Navigation */}
