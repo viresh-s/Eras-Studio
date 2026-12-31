@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { ArrowLeft, Pencil } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import ProfileTabs from '@/components/features/creator/ProfileTabs';
@@ -57,19 +59,19 @@ export default async function ArtistProfilePage({ params }: ArtistProfilePagePro
   const tierConfig = isPro
     ? {
         label: 'Pro Creator',
-        badgeClass: 'bg-blue-50 border-blue-200 text-blue-700',
-        dotClass: 'bg-blue-600',
+        badgeClass: 'bg-[#F1F4FF] border-[#D1E0FF] text-[#082779]',
+        dotClass: 'bg-[#1345EE]',
       }
     : isLite
     ? {
         label: 'Lite Creator',
-        badgeClass: 'bg-sky-50 border-sky-200 text-sky-700',
-        dotClass: 'bg-sky-500',
+        badgeClass: 'bg-[#F1F4FF]/80 border-[#D1E0FF] text-[#1345EE]',
+        dotClass: 'bg-[#458CFF]',
       }
     : {
-        label: 'Free Creator',
-        badgeClass: 'bg-blue-50/70 border-blue-200/80 text-blue-600',
-        dotClass: 'bg-blue-400',
+        label: 'Studio Creator',
+        badgeClass: 'bg-[#F8F8F8] border-[#E8E8E3] text-[#6E6E69]',
+        dotClass: 'bg-[#6E6E69]',
       };
 
   return (
@@ -79,10 +81,40 @@ export default async function ArtistProfilePage({ params }: ArtistProfilePagePro
         viewerId={user?.id}
         isOwner={isOwner}
       />
+
+      {isOwner && (
+        <div className="bg-[#F8F8FA] border-b border-[#E8E8E3]">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-[#6E6E69]">
+              <span className="w-2 h-2 rounded-full bg-[#1345EE] shrink-0" />
+              <span>
+                <strong className="font-medium text-[#141413]">Preview Profile</strong> — This is how collectors and galleries view your public page.
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Link
+                href="/portfolio"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-[#6E6E69] hover:text-[#141413] bg-white border border-[#E8E8E3] transition-colors"
+              >
+                <ArrowLeft size={13} />
+                <span>Portfolio</span>
+              </Link>
+              <Link
+                href="/profile"
+                className="btn-gradient-border-hover inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium"
+              >
+                <Pencil size={12} />
+                <span>Edit Profile</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 pt-6 sm:pt-10">
         
-        {/* Cover Image (Rounded, not full width) */}
-        <div className="h-36 sm:h-48 md:h-64 rounded-[20px] bg-gradient-to-br from-[#2C4A5A] to-[#4A6670] relative overflow-hidden shadow-sm mx-auto max-w-6xl">
+        {/* Cover Image (Rounded architectural frame matching ERAS palette) */}
+        <div className="h-36 sm:h-48 md:h-64 rounded-[24px] bg-gradient-to-br from-[#082779] via-[#1345EE] to-[#458CFF] relative overflow-hidden shadow-xs border border-[#E8E8E3] mx-auto max-w-6xl">
           {profile.cover_image_url ? (
             <img
               src={profile.cover_image_url}
@@ -91,8 +123,8 @@ export default async function ArtistProfilePage({ params }: ArtistProfilePagePro
             />
           ) : (
             <div className="absolute inset-0">
-              <div className="absolute top-1/4 left-1/3 w-64 h-64 bg-[#C4775A]/50 rounded-full blur-3xl" />
-              <div className="absolute bottom-0 right-1/4 w-48 h-48 bg-[#2C4A5A]/60 rounded-full blur-2xl" />
+              <div className="absolute -top-12 left-1/4 w-72 h-72 bg-[#458CFF]/35 rounded-full blur-3xl" />
+              <div className="absolute bottom-0 right-1/5 w-56 h-56 bg-[#082779]/50 rounded-full blur-2xl" />
             </div>
           )}
         </div>
