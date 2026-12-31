@@ -7,7 +7,7 @@ export interface AdminUser {
   lastLoginAt?: string;
 }
 
-export type UserPlan = "free" | "elite" | "pro" | null;
+export type UserPlan = "free" | "lite" | "elite" | "pro" | null;
 export type UserRole = "creator" | "collector";
 export type UserStatus = "active" | "suspended";
 

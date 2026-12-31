@@ -56,10 +56,10 @@ describe("security validators", () => {
     expect(filteredUser).toEqual({ name: "Aria Vance", status: "active", plan: "pro" });
 
     const roleUpdated = filterSafeUserUpdates(
-      { role: "creator" },
+      { role: "creator", plan: "lite" },
       { allowRoleChange: true }
     );
-    expect(roleUpdated).toEqual({ role: "creator" });
+    expect(roleUpdated).toEqual({ role: "creator", plan: "lite" });
 
     const filteredArtwork = filterSafeArtworkUpdates({
       medium: " Oil on Linen ",

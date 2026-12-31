@@ -168,7 +168,7 @@ export function filterSafeUserUpdates(
     safe.status = data.status;
   }
 
-  if (data.plan && ["free", "pro", "elite"].includes(data.plan)) {
+  if (data.plan && ["free", "lite", "pro", "elite"].includes(data.plan)) {
     safe.plan = data.plan;
   }
 
@@ -195,7 +195,7 @@ export function filterSafeCreatorUpdates(data: Partial<Creator>): Partial<Creato
   if (data.status && ["active", "pending", "suspended"].includes(data.status)) {
     safe.status = data.status;
   }
-  if (data.plan && ["free", "pro", "elite"].includes(data.plan)) {
+  if (data.plan && ["free", "lite", "pro", "elite"].includes(data.plan)) {
     safe.plan = data.plan;
   }
 

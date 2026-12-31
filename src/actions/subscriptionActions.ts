@@ -1,10 +1,25 @@
 'use server';
 
-import crypto from 'crypto';
 import { createClient as createServerClient } from '@/lib/supabase/server';
-import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
-import { revalidatePath } from 'next/cache';
 import { securityLogger } from '@/lib/security/logger';
+import { checkRateLimit } from '@/lib/security/rateLimiter';
+import { sanitizeClientError } from '@/lib/security/validators';
+import {
+  buildRazorpayBasicAuth,
+  captureRazorpayPayment,
+  fetchRazorpayOrder,
+  fetchRazorpayPayment,
+  getPlanAmountPaise,
+  isPaidSubscriptionPlan,
+  validateOrderAndPaymentMatch,
+  verifyRazorpayCheckoutSignature,
+} from '@/lib/payments/razorpay';
+import {
+  applyProfilePlanTier,
+  fulfillVerifiedSubscriptionPayment,
+  recordCreatedRazorpayOrder,
+  revalidateSubscriptionPaths,
+} from '@/lib/payments/subscriptionFulfillment';
 
 export type PlanTier = 'free' | 'lite' | 'pro';
 
@@ -15,7 +30,7 @@ export interface RazorpayPaymentProof {
 }
 
 /**
- * Creates an authorized server-side Razorpay order with immutable pricing.
+ * Creates an authorized server-side Razorpay order with immutable pricing and logs it to the ledger.
  */
 export async function createRazorpayOrderAction(targetPlan: 'lite' | 'pro'): Promise<{
   success: boolean;
@@ -25,6 +40,10 @@ export async function createRazorpayOrderAction(targetPlan: 'lite' | 'pro'): Pro
   error?: string;
 }> {
   try {
+    if (!isPaidSubscriptionPlan(targetPlan)) {
+      return { success: false, error: 'Invalid subscription tier selected.' };
+    }
+
     const supabase = await createServerClient();
     const {
       data: { user },
@@ -32,6 +51,17 @@ export async function createRazorpayOrderAction(targetPlan: 'lite' | 'pro'): Pro
 
     if (!user) {
       return { success: false, error: 'User is not authenticated.' };
+    }
+
+    const rate = checkRateLimit(`rzp_order_${user.id}`, {
+      maxRequests: 10,
+      windowSeconds: 60,
+    });
+    if (!rate.allowed) {
+      return {
+        success: false,
+        error: `Too many checkout attempts. Please wait ${rate.retryAfterSeconds} second(s) and try again.`,
+      };
     }
 
     const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
@@ -44,24 +74,25 @@ export async function createRazorpayOrderAction(targetPlan: 'lite' | 'pro'): Pro
       };
     }
 
-    const amountInPaise = targetPlan === 'pro' ? 99900 : 49900;
-    const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+    const amountInPaise = getPlanAmountPaise(targetPlan);
+    const receipt = `sub_${user.id.slice(0, 8)}_${Date.now()}`;
 
     const res = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Basic ${authHeader}`,
+        Authorization: buildRazorpayBasicAuth(keyId, keySecret),
       },
       body: JSON.stringify({
         amount: amountInPaise,
         currency: 'INR',
-        receipt: `sub_${user.id.slice(0, 8)}_${Date.now()}`,
+        receipt,
         notes: {
           userId: user.id,
           targetPlan,
         },
       }),
+      cache: 'no-store',
     });
 
     const data = await res.json();
@@ -71,6 +102,14 @@ export async function createRazorpayOrderAction(targetPlan: 'lite' | 'pro'): Pro
         error: data?.error?.description || 'Failed to initialize payment order with gateway.',
       };
     }
+
+    await recordCreatedRazorpayOrder({
+      userId: user.id,
+      plan: targetPlan,
+      orderId: data.id,
+      amountPaise: data.amount,
+      receipt,
+    });
 
     return {
       success: true,
@@ -82,13 +121,14 @@ export async function createRazorpayOrderAction(targetPlan: 'lite' | 'pro'): Pro
     console.error('[createRazorpayOrderAction] Error:', error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to create payment order.',
+      error: sanitizeClientError(error, 'Failed to create payment order.'),
     };
   }
 }
 
 /**
- * Server action to update user subscription tier with cryptographic signature verification.
+ * Verifies Razorpay signature + authoritative gateway order/payment state + ledger idempotency
+ * before updating the user's subscription tier.
  */
 export async function upgradeUserPlanAction(
   targetPlan: PlanTier,
@@ -108,83 +148,145 @@ export async function upgradeUserPlanAction(
       return { success: false, error: 'User is not authenticated.' };
     }
 
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (targetPlan === 'free') {
+      const downgradeResult = await applyProfilePlanTier({
+        userId: user.id,
+        plan: 'free',
+        subscriptionStatus: 'cancelled',
+        periodEnd: null,
+      });
 
-    // Normalize proof input (backward compatibility if string paymentId was passed)
+      if (!downgradeResult.success) {
+        return {
+          success: false,
+          error: downgradeResult.error || 'Failed to update subscription tier.',
+        };
+      }
+
+      securityLogger.info('SUBSCRIPTION_TIER_UPDATED', {
+        userId: user.id,
+        plan: 'free',
+        source: 'checkout',
+      });
+      revalidateSubscriptionPaths();
+      return { success: true, plan: 'free' };
+    }
+
+    if (!isPaidSubscriptionPlan(targetPlan)) {
+      return { success: false, error: 'Invalid subscription tier selected.' };
+    }
+
     const paymentProof: RazorpayPaymentProof | null =
       typeof proof === 'string'
         ? { razorpay_payment_id: proof }
         : proof || null;
 
-    // ── Cryptographic Signature Verification for Paid Plans ──
-    if (targetPlan !== 'free') {
-      if (!paymentProof?.razorpay_order_id || !paymentProof?.razorpay_payment_id || !paymentProof?.razorpay_signature) {
-        securityLogger.alert('PAYMENT_PROOF_MISSING', { userId: user.id, targetPlan });
-        return {
-          success: false,
-          error: 'Paid tier activation requires verified payment confirmation from gateway.',
-        };
-      }
-
-      if (!keySecret) {
-        securityLogger.alert('PAYMENT_SECRET_MISSING', { userId: user.id, targetPlan });
-        return {
-          success: false,
-          error: 'Payment verification gateway is not configured on the server.',
-        };
-      }
-
-      const expectedSignature = crypto
-        .createHmac('sha256', keySecret)
-        .update(`${paymentProof.razorpay_order_id}|${paymentProof.razorpay_payment_id}`)
-        .digest('hex');
-
-      if (expectedSignature !== paymentProof.razorpay_signature) {
-        securityLogger.alert('PAYMENT_SIGNATURE_TAMPER_ATTEMPT', {
-          userId: user.id,
-          targetPlan,
-          orderId: paymentProof.razorpay_order_id,
-        });
-        return {
-          success: false,
-          error: 'Untrusted payment payload: Cryptographic signature mismatch.',
-        };
-      }
+    if (
+      !paymentProof?.razorpay_order_id ||
+      !paymentProof?.razorpay_payment_id ||
+      !paymentProof?.razorpay_signature
+    ) {
+      securityLogger.alert('PAYMENT_PROOF_MISSING', { userId: user.id, targetPlan });
+      return {
+        success: false,
+        error: 'Paid tier activation requires verified payment confirmation from gateway.',
+      };
     }
 
-    const adminClient = createSupabaseAdmin(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+    if (!keyId || !keySecret) {
+      securityLogger.alert('PAYMENT_SECRET_MISSING', { userId: user.id, targetPlan });
+      return {
+        success: false,
+        error: 'Payment verification gateway is not configured on the server.',
+      };
+    }
+
+    const validSignature = verifyRazorpayCheckoutSignature(
+      paymentProof.razorpay_order_id,
+      paymentProof.razorpay_payment_id,
+      paymentProof.razorpay_signature,
+      keySecret
     );
 
-    const isPremium = targetPlan === 'pro';
-
-    const { error: updateError } = await adminClient
-      .from('profiles')
-      .update({
-        plan: targetPlan,
-        is_premium: isPremium,
-      })
-      .eq('id', user.id);
-
-    if (updateError) {
-      console.error('Failed to update plan in profiles:', updateError);
-      return { success: false, error: updateError.message };
+    if (!validSignature) {
+      securityLogger.alert('PAYMENT_SIGNATURE_TAMPER_ATTEMPT', {
+        userId: user.id,
+        targetPlan,
+        orderId: paymentProof.razorpay_order_id,
+      });
+      return {
+        success: false,
+        error: 'Untrusted payment payload: Cryptographic signature mismatch.',
+      };
     }
 
-    securityLogger.info('SUBSCRIPTION_TIER_UPDATED', {
+    // Authoritative Razorpay server-to-server check prevents cross-plan / cross-user reuse
+    const [order, initialPayment] = await Promise.all([
+      fetchRazorpayOrder(paymentProof.razorpay_order_id, keyId, keySecret),
+      fetchRazorpayPayment(paymentProof.razorpay_payment_id, keyId, keySecret),
+    ]);
+
+    const validation = validateOrderAndPaymentMatch({
       userId: user.id,
-      plan: targetPlan,
-      paymentId: paymentProof?.razorpay_payment_id || 'free_or_test',
+      targetPlan,
+      orderId: paymentProof.razorpay_order_id,
+      order,
+      payment: initialPayment,
     });
 
-    // Revalidate affected pages
-    revalidatePath('/subscription');
-    revalidatePath('/cor');
-    revalidatePath('/portfolio');
-    revalidatePath('/profile');
-    revalidatePath('/settings');
-    revalidatePath('/discovery');
+    if (!validation.valid) {
+      securityLogger.alert('PAYMENT_ORDER_VERIFICATION_FAILED', {
+        userId: user.id,
+        targetPlan,
+        orderId: paymentProof.razorpay_order_id,
+        paymentId: paymentProof.razorpay_payment_id,
+        reason: validation.error,
+      });
+      return {
+        success: false,
+        error: validation.error || 'Payment verification failed with gateway.',
+      };
+    }
+
+    let finalPayment = initialPayment;
+    if (finalPayment.status === 'authorized') {
+      finalPayment = await captureRazorpayPayment(
+        finalPayment.id,
+        getPlanAmountPaise(targetPlan),
+        keyId,
+        keySecret
+      );
+      if (finalPayment.status !== 'captured') {
+        return {
+          success: false,
+          error: 'Payment authorization could not be captured. Please contact support.',
+        };
+      }
+    }
+
+    const fulfillment = await fulfillVerifiedSubscriptionPayment({
+      userId: user.id,
+      plan: targetPlan,
+      orderId: paymentProof.razorpay_order_id,
+      paymentId: paymentProof.razorpay_payment_id,
+      signature: paymentProof.razorpay_signature,
+      amountPaise: finalPayment.amount,
+      source: 'checkout',
+      metadata: {
+        gatewayStatus: finalPayment.status,
+        orderStatus: order.status,
+      },
+    });
+
+    if (!fulfillment.success) {
+      return {
+        success: false,
+        error: fulfillment.error || 'Failed to activate subscription tier.',
+      };
+    }
 
     return {
       success: true,
@@ -194,7 +296,7 @@ export async function upgradeUserPlanAction(
     console.error('upgradeUserPlanAction error:', error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to update subscription tier.',
+      error: sanitizeClientError(error, 'Failed to update subscription tier.'),
     };
   }
 }

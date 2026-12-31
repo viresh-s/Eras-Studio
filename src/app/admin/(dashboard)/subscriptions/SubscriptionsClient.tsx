@@ -172,7 +172,7 @@ export function SubscriptionsClient({ initialSubscribers, stats }: Subscriptions
 
   const handlePlanChange = async (sub: Subscriber, newPlan: string) => {
     setActivePlanDropdownId(null);
-    const normalizedPlan = newPlan.toLowerCase() as "free" | "pro" | "elite";
+    const normalizedPlan = newPlan.toLowerCase() as "free" | "lite" | "pro" | "elite";
     const previous = [...subscribers];
     const next = subscribers.map((s) =>
       s.id === sub.id ? { ...s, plan: normalizedPlan } : s

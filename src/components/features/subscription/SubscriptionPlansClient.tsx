@@ -53,6 +53,7 @@ export function SubscriptionPlansClient({
   const [selectedPlanForModal, setSelectedPlanForModal] = useState<PlanTier | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
+  const [errorToast, setErrorToast] = useState<string | null>(null);
 
   const isPro = currentPlan === 'pro';
   const isLite = currentPlan === 'lite';
@@ -64,6 +65,7 @@ export function SubscriptionPlansClient({
   // Handle plan upgrade confirmation and database sync
   const handleConfirmUpgrade = async (targetPlan: PlanTier, proof?: RazorpayPaymentProof | string) => {
     setIsLoading(true);
+    setErrorToast(null);
     try {
       const res = await upgradeUserPlanAction(targetPlan, proof);
       if (res.success && res.plan) {
@@ -78,11 +80,11 @@ export function SubscriptionPlansClient({
         );
         router.refresh();
       } else {
-        alert(res.error || 'Failed to update subscription.');
+        setErrorToast(res.error || 'Failed to update subscription.');
       }
     } catch (err: unknown) {
       console.error('Upgrade error:', err);
-      alert(getReadableClientError(err, 'An unexpected error occurred.'));
+      setErrorToast(getReadableClientError(err, 'An unexpected error occurred.'));
     } finally {
       setIsLoading(false);
     }
@@ -90,80 +92,91 @@ export function SubscriptionPlansClient({
 
   // Initiate Payment / Upgrade Flow
   const handleInitiatePayment = async (targetPlan: PlanTier) => {
+    setErrorToast(null);
+
     if (targetPlan === 'free') {
       await handleConfirmUpgrade('free');
       return;
     }
 
-    // If Razorpay Key is provided, launch official Razorpay standard checkout modal
-    if (razorpayKey && typeof window !== 'undefined') {
-      setIsLoading(true);
-      try {
-        const isLoaded = await loadRazorpayScript();
-        if (!isLoaded) {
-          alert('Could not load Razorpay checkout SDK. Please verify internet connection.');
-          setIsLoading(false);
-          return;
-        }
+    if (!razorpayKey || typeof window === 'undefined') {
+      setErrorToast(
+        'Razorpay payment gateway is not configured yet. Please add NEXT_PUBLIC_RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.'
+      );
+      return;
+    }
 
-        // Attempt to create authorized server-side order
-        let serverOrderId: string | undefined;
-        try {
-          const orderRes = await createRazorpayOrderAction(targetPlan as 'lite' | 'pro');
-          if (orderRes.success && orderRes.orderId) {
-            serverOrderId = orderRes.orderId;
-          }
-        } catch (orderErr) {
-          console.warn('[Razorpay] Server order init note:', orderErr);
-        }
-
-        const amountInPaise = targetPlan === 'pro' ? 99900 : 49900;
-        const options: Record<string, unknown> = {
-          key: razorpayKey,
-          amount: amountInPaise,
-          currency: 'INR',
-          order_id: serverOrderId,
-          name: 'ERAS Studio',
-          description: `${targetPlan.toUpperCase()} Membership Subscription`,
-          image: '/favicon.ico',
-          prefill: {
-            name: userName || '',
-            email: userEmail || '',
-          },
-          theme: {
-            color: '#141413',
-          },
-          handler: async function (response: { razorpay_payment_id: string; razorpay_order_id?: string; razorpay_signature?: string }) {
-            await handleConfirmUpgrade(targetPlan, {
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-          },
-          modal: {
-            ondismiss: function () {
-              setIsLoading(false);
-            },
-          },
-        };
-
-        const RazorpayConstructor = (window as unknown as { Razorpay: new (opts: unknown) => { on: (event: string, handler: (resp: { error?: { description?: string } }) => void) => void; open: () => void } }).Razorpay;
-        const rzp = new RazorpayConstructor(options);
-        rzp.on('payment.failed', function (response: { error?: { description?: string } }) {
-          console.error('Razorpay payment failed:', response.error);
-          alert(`Payment failed: ${response.error?.description || 'Transaction declined'}`);
-          setIsLoading(false);
-        });
-        rzp.open();
-      } catch (err: unknown) {
-        console.error('Razorpay execution error:', err);
+    setIsLoading(true);
+    try {
+      const isLoaded = await loadRazorpayScript();
+      if (!isLoaded) {
+        setErrorToast('Could not load Razorpay checkout SDK. Please verify your internet connection.');
         setIsLoading(false);
-        // Fallback direct activation
-        await handleConfirmUpgrade(targetPlan);
+        return;
       }
-    } else {
-      // Razorpay key not added yet: direct instant activation for test mode
-      await handleConfirmUpgrade(targetPlan);
+
+      // Create an authorized server-side Razorpay order before launching checkout
+      const orderRes = await createRazorpayOrderAction(targetPlan);
+      if (!orderRes.success || !orderRes.orderId) {
+        setErrorToast(orderRes.error || 'Unable to initialize payment order. Please try again.');
+        setIsLoading(false);
+        return;
+      }
+
+      const amountInPaise = orderRes.amount ?? (targetPlan === 'pro' ? 99900 : 49900);
+      const options: Record<string, unknown> = {
+        key: razorpayKey,
+        amount: amountInPaise,
+        currency: orderRes.currency || 'INR',
+        order_id: orderRes.orderId,
+        name: 'ERAS Studio',
+        description: `${targetPlan.toUpperCase()} Membership Subscription`,
+        image: '/favicon.ico',
+        prefill: {
+          name: userName || '',
+          email: userEmail || '',
+        },
+        theme: {
+          color: '#141413',
+        },
+        handler: async function (response: {
+          razorpay_payment_id: string;
+          razorpay_order_id?: string;
+          razorpay_signature?: string;
+        }) {
+          await handleConfirmUpgrade(targetPlan, {
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_order_id: response.razorpay_order_id || orderRes.orderId,
+            razorpay_signature: response.razorpay_signature,
+          });
+        },
+        modal: {
+          ondismiss: function () {
+            setIsLoading(false);
+          },
+        },
+      };
+
+      const RazorpayConstructor = (
+        window as unknown as {
+          Razorpay: new (opts: unknown) => {
+            on: (event: string, handler: (resp: { error?: { description?: string } }) => void) => void;
+            open: () => void;
+          };
+        }
+      ).Razorpay;
+
+      const rzp = new RazorpayConstructor(options);
+      rzp.on('payment.failed', function (response: { error?: { description?: string } }) {
+        console.error('Razorpay payment failed:', response.error);
+        setErrorToast(`Payment failed: ${response.error?.description || 'Transaction declined'}`);
+        setIsLoading(false);
+      });
+      rzp.open();
+    } catch (err: unknown) {
+      console.error('Razorpay execution error:', err);
+      setErrorToast(getReadableClientError(err, 'Unable to complete payment checkout.'));
+      setIsLoading(false);
     }
   };
 
@@ -172,7 +185,7 @@ export function SubscriptionPlansClient({
       className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-14 select-none"
       style={{ fontFamily: "var(--font-poppins), 'Poppins', sans-serif" }}
     >
-      {/* Toast Notification */}
+      {/* Toast Notifications */}
       {successToast && (
         <div className="fixed top-20 right-6 z-50 max-w-md bg-[#141413] text-white p-4 rounded-2xl shadow-2xl border border-white/10 flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
           <div className="flex-1 text-xs">
@@ -182,6 +195,22 @@ export function SubscriptionPlansClient({
           <button
             onClick={() => setSuccessToast(null)}
             className="text-[#A1A19A] hover:text-white transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {errorToast && (
+        <div className="fixed top-20 right-6 z-50 max-w-md bg-[#9E3333] text-white p-4 rounded-2xl shadow-2xl border border-red-400/30 flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-100" />
+          <div className="flex-1 text-xs">
+            <p className="font-semibold text-sm text-white">Payment Notice</p>
+            <p className="text-red-100 mt-0.5">{errorToast}</p>
+          </div>
+          <button
+            onClick={() => setErrorToast(null)}
+            className="text-red-100 hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -247,7 +276,7 @@ export function SubscriptionPlansClient({
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-normal bg-[#F5F5F0] border border-[#E5E5DF] text-gray-700">
             <CreditCard size={12} className="text-gray-700" />
-            {razorpayKey ? 'Razorpay Live Checkout Active' : 'Razorpay Ready (Test Mode)'}
+            {razorpayKey ? 'Razorpay Checkout Active' : 'Razorpay Keys Pending Setup'}
           </span>
         </div>
       </div>
@@ -555,11 +584,11 @@ export function SubscriptionPlansClient({
               </div>
               {razorpayKey ? (
                 <p className="text-[11px] leading-relaxed text-gray-500">
-                  Razorpay live gateway is active. Clicking proceed will open the checkout window to pay with UPI, Net Banking, or Credit/Debit Card.
+                  Razorpay gateway is active. Clicking proceed will open the checkout window to pay with UPI, Net Banking, or Credit/Debit Card.
                 </p>
               ) : (
-                <p className="text-[11px] leading-relaxed text-gray-500">
-                  Razorpay integration is fully wired. Currently in test activation mode.
+                <p className="text-[11px] leading-relaxed text-amber-700">
+                  Razorpay API keys are not configured in this environment yet. Paid upgrades require server-verified Razorpay checkout.
                 </p>
               )}
             </div>
