@@ -33,6 +33,7 @@ export default async function SubscriptionPage() {
       initialPlan={currentPlan}
       userName={profile?.full_name}
       userEmail={user.email}
+      razorpayKeyId={process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null}
     />
   );
 }

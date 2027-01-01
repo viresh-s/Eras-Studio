@@ -953,6 +953,7 @@ export function ReportsClient({ initialReports }: ReportsClientProps) {
                   src={selectedReport.artworkImageUrl || "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=800"}
                   alt={selectedReport.artworkTitle || "Artwork"}
                   fill
+                  sizes="(max-width: 768px) 100vw, 480px"
                   className="object-cover"
                 />
               </div>

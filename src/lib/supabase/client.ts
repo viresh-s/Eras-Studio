@@ -1,5 +1,5 @@
 import { createBrowserClient } from '@supabase/ssr';
-import { createClient as createSupabaseJsClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { Database } from './types';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,16 +12,16 @@ export const isBrowserSupabaseConfigured = Boolean(
   !supabaseUrl.includes('your_supabase')
 );
 
-export function createClient() {
-  return createBrowserClient<Database>(
-    supabaseUrl!,
-    supabaseAnonKey!
-  );
-}
+let browserClient: SupabaseClient<Database> | undefined;
 
-/**
- * Browser-side Supabase client singleton for Client Components.
- */
-export const supabase = isBrowserSupabaseConfigured
-  ? createSupabaseJsClient<Database>(supabaseUrl!, supabaseAnonKey!)
-  : null;
+export function createClient(): SupabaseClient<Database> {
+  if (typeof window !== 'undefined' && browserClient) {
+    return browserClient;
+  }
+
+  const client = createBrowserClient<Database>(supabaseUrl!, supabaseAnonKey!);
+  if (typeof window !== 'undefined') {
+    browserClient = client;
+  }
+  return client;
+}

@@ -12,6 +12,7 @@ interface SubscriptionPlansClientProps {
   initialPlan: string | null;
   userName?: string | null;
   userEmail?: string | null;
+  razorpayKeyId?: string | null;
 }
 
 // Dynamically load Razorpay standard checkout SDK
@@ -32,6 +33,7 @@ export function SubscriptionPlansClient({
   initialPlan,
   userName,
   userEmail,
+  razorpayKeyId,
 }: SubscriptionPlansClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -59,8 +61,8 @@ export function SubscriptionPlansClient({
   const isLite = currentPlan === 'lite';
   const isFree = currentPlan === 'free';
 
-  // Check if Razorpay public key is configured in environment
-  const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+  // Check if Razorpay public key is configured in environment or server props
+  const razorpayKey = razorpayKeyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
   // Handle plan upgrade confirmation and database sync
   const handleConfirmUpgrade = async (targetPlan: PlanTier, proof?: RazorpayPaymentProof | string) => {
@@ -187,7 +189,7 @@ export function SubscriptionPlansClient({
     >
       {/* Toast Notifications */}
       {successToast && (
-        <div className="fixed top-20 right-6 z-50 max-w-md bg-[#141413] text-white p-4 rounded-2xl shadow-2xl border border-white/10 flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="fixed top-20 right-6 z-[70] max-w-md bg-[#141413] text-white p-4 rounded-2xl shadow-2xl border border-white/10 flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
           <div className="flex-1 text-xs">
             <p className="font-semibold text-sm text-white">Subscription Updated</p>
             <p className="text-[#A1A19A] mt-0.5">{successToast}</p>
@@ -202,7 +204,7 @@ export function SubscriptionPlansClient({
       )}
 
       {errorToast && (
-        <div className="fixed top-20 right-6 z-50 max-w-md bg-[#9E3333] text-white p-4 rounded-2xl shadow-2xl border border-red-400/30 flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="fixed top-20 right-6 z-[70] max-w-md bg-[#9E3333] text-white p-4 rounded-2xl shadow-2xl border border-red-400/30 flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-100" />
           <div className="flex-1 text-xs">
             <p className="font-semibold text-sm text-white">Payment Notice</p>
@@ -592,6 +594,13 @@ export function SubscriptionPlansClient({
                 </p>
               )}
             </div>
+
+            {errorToast && (
+              <div className="flex items-start gap-2 p-3 rounded-xl bg-[#FDF2F2] border border-[#F2C6C6] text-[#9E3333] text-xs">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#B83838]" />
+                <span className="font-medium leading-relaxed">{errorToast}</span>
+              </div>
+            )}
 
             {/* Actions */}
             <div className="flex items-center justify-end gap-3 pt-2">

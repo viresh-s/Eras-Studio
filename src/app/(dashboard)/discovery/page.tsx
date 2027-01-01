@@ -605,7 +605,7 @@ export default function BrowsePage() {
                               )}
                             </div>
                             <span
-                              className="font-sans text-[11px] sm:text-[13px] font-medium text-[#141413] group-hover:text-[#B8532F] transition-colors truncate"
+                              className="font-sans text-[11px] sm:text-[13px] font-medium text-[#141413] group-hover:text-[#1345EE] transition-colors truncate"
                               style={{ fontFamily: "'Poppins', sans-serif" }}
                             >
                               {creatorName}

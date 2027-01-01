@@ -4,10 +4,10 @@ const cspHeader = `
   default-src 'self';
   script-src 'self' 'unsafe-eval' 'unsafe-inline' https://checkout.razorpay.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  img-src 'self' blob: data: https://*.supabase.co https://images.unsplash.com https://*.googleusercontent.com;
+  img-src 'self' blob: data: https://*.supabase.co https://images.unsplash.com https://*.googleusercontent.com https://*.razorpay.com;
   font-src 'self' data: https://fonts.gstatic.com;
-  connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com;
-  frame-src 'self' https://api.razorpay.com;
+  connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.razorpay.com;
+  frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com;
   object-src 'none';
   base-uri 'self';
   form-action 'self';

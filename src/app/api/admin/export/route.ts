@@ -13,20 +13,22 @@ async function verifyAdminAuth(req: NextRequest) {
   return { session };
 }
 
+function escapeCsvText(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 function escapeCsvCell(str: any): string {
   if (str == null || str === undefined) return '""';
   if (typeof str === "boolean") return str ? '"Yes"' : '"No"';
   if (typeof str === "number") return `"${str}"`;
   if (Array.isArray(str)) {
-    const joined = str.join("; ").replace(/"/g, '""');
-    return `"${joined}"`;
+    return escapeCsvText(str.join("; "));
   }
   if (typeof str === "object") {
-    const strObj = JSON.stringify(str).replace(/"/g, '""');
-    return `"${strObj}"`;
+    return escapeCsvText(JSON.stringify(str));
   }
-  const val = String(str).replace(/"/g, '""');
-  return `"${val}"`;
+  return escapeCsvText(String(str));
 }
 
 function convertToCsv(data: any[], columns: { header: string; key: (row: any) => any }[]): string {

@@ -26,7 +26,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full antialiased ${poppins.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`h-full antialiased ${poppins.variable}`}
+      suppressHydrationWarning
+    >
       <body className={`min-h-full flex flex-col ${poppins.className}`} suppressHydrationWarning>
         <Suspense fallback={null}>
           <NavigationProgress />

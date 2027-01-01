@@ -24,27 +24,6 @@ import {
   Quote,
 } from 'lucide-react';
 
-function InstagramIcon({ size = 14, className = '' }: { size?: number; className?: string }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-    </svg>
-  );
-}
-
 interface CreatorArtwork {
   id: string;
   title: string;
@@ -98,7 +77,7 @@ interface ProfileTabsProps {
 function getSafeHttpUrl(raw?: string | null): string | null {
   if (!raw || typeof raw !== 'string') return null;
   const trimmed = raw.trim();
-  if (!trimmed) return null;
+  if (!trimmed || /^(n\/a|na|none|nil|-+|\.+)$/i.test(trimmed)) return null;
 
   const candidate = /^https?:\/\//i.test(trimmed)
     ? trimmed
@@ -110,7 +89,9 @@ function getSafeHttpUrl(raw?: string | null): string | null {
 
   try {
     const parsed = new URL(candidate);
-    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+    const host = parsed.hostname.toLowerCase();
+    const isValidHost = host.includes('.') || host === 'localhost';
+    if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && isValidHost) {
       return parsed.toString();
     }
   } catch {
@@ -124,27 +105,104 @@ function cleanDisplayUrl(url?: string | null): string {
   return url.trim().replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
 }
 
-function buildInstagramLink(raw?: string | null): { href: string; label: string } | null {
+type SocialBrand = 'instagram' | 'linkedin' | 'x' | 'facebook' | 'youtube' | 'behance' | 'website' | 'link';
+
+function detectSocialBrand(url: string, fallback: SocialBrand = 'link'): SocialBrand {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host.includes('instagram.com')) return 'instagram';
+    if (host.includes('linkedin.com')) return 'linkedin';
+    if (host === 'x.com' || host.endsWith('.x.com') || host.includes('twitter.com')) return 'x';
+    if (host.includes('facebook.com') || host.includes('fb.com')) return 'facebook';
+    if (host.includes('youtube.com') || host.includes('youtu.be')) return 'youtube';
+    if (host.includes('behance.net')) return 'behance';
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
+function buildNamedSocialHref(raw: string | undefined, baseOrigin: string, prefixPath = ''): string | null {
   if (!raw || typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
   if (/^https?:\/\//i.test(trimmed)) {
-    const safe = getSafeHttpUrl(trimmed);
-    if (!safe) return null;
-    const handle = cleanDisplayUrl(safe).replace(/^instagram\.com\//i, '').replace(/^@/, '');
-    return {
-      href: safe,
-      label: handle ? `@${handle}` : 'Instagram',
-    };
+    return getSafeHttpUrl(trimmed);
   }
 
-  const handle = trimmed.replace(/^@/, '').replace(/^instagram\.com\//i, '').replace(/\/+$/, '');
-  if (!handle) return null;
-  return {
-    href: `https://instagram.com/${encodeURIComponent(handle)}`,
-    label: `@${handle}`,
-  };
+  const host = cleanDisplayUrl(baseOrigin);
+  if (trimmed.toLowerCase().includes(host)) {
+    return getSafeHttpUrl(trimmed);
+  }
+
+  const cleaned = trimmed.replace(/^@/, '').replace(/^\/+/, '');
+  if (!cleaned) return null;
+  const normalizedPath = prefixPath && !cleaned.startsWith(`${prefixPath}/`)
+    ? `${prefixPath}/${encodeURIComponent(cleaned)}`
+    : cleaned.split('/').map(encodeURIComponent).join('/');
+  return `${baseOrigin}/${normalizedPath}`;
+}
+
+function SocialBrandLogo({ brand }: { brand: SocialBrand }) {
+  switch (brand) {
+    case 'instagram':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+          <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+        </svg>
+      );
+    case 'linkedin':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z" />
+        </svg>
+      );
+    case 'x':
+      return (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      );
+    case 'facebook':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
+        </svg>
+      );
+    case 'youtube':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+        </svg>
+      );
+    case 'behance':
+      return (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8.228 15.01h-2.228v-2.01h2.261c1.878 0 2.003 2.01-.033 2.01zm6.758-2.677h3.018c-.117-1.715-2.73-1.977-3.018 0zm-6.804-3.333h-2.182v2h2.389c1.673 0 1.937-2-.207-2zm15.818-4v14c0 2.761-2.238 5-5 5h-14c-2.762 0-5-2.239-5-5v-14c0-2.761 2.238-5 5-5h14c2.762 0 5 2.239 5 5zm-10 3h5v-1h-5v1zm-3.552 3.618c1.907-.974 1.837-4.55-1.813-4.604h-4.635v9.978h4.311c4.522 0 4.445-4.534 2.137-5.374zm9.487.602c-.274-1.763-1.528-2.95-3.583-2.95-2.094 0-3.352 1.34-3.352 3.947 0 2.631 1.367 3.783 3.416 3.783s3.106-1.135 3.4-2h-2.111c-.736.855-2.893.521-2.767-1.353h5.06c.01-.634-.012-1.089-.063-1.427z" />
+        </svg>
+      );
+    case 'website':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.6 9h16.8" />
+          <path d="M3.6 15h16.8" />
+          <path d="M12 3a14 14 0 0 1 0 18" />
+          <path d="M12 3a14 14 0 0 0 0 18" />
+        </svg>
+      );
+    case 'link':
+    default:
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        </svg>
+      );
+  }
 }
 
 export default function ProfileTabs({
@@ -159,14 +217,14 @@ export default function ProfileTabs({
   const tabs: { id: 'works' | 'collection' | 'about'; label: string; count?: number }[] = [
     { id: 'works', label: 'Selected Works', count: artworks.length },
     { id: 'collection', label: 'Collections', count: collections.length },
-    { id: 'about', label: 'About the Creator' },
+    { id: 'about', label: 'About' },
   ];
 
   const awardsList: string[] = profile.awards
     ? profile.awards
         .split(/\r?\n|;/)
         .map((item) => item.replace(/^[•\-\*]\s*/, '').trim())
-        .filter((item) => item.length > 0)
+        .filter((item) => item.length > 0 && !/^(n\/a|na|none|nil|-+|\.+)$/i.test(item))
     : [];
 
   const artFormsList: string[] = Array.isArray(profile.art_forms)
@@ -178,20 +236,57 @@ export default function ProfileTabs({
           .filter(Boolean)
       : [];
 
-  const instagramLink = buildInstagramLink(profile.social_links?.instagram);
-  const websiteHref = getSafeHttpUrl(profile.portfolio_url || profile.social_links?.website);
-  const websiteLabel = cleanDisplayUrl(profile.portfolio_url || profile.social_links?.website);
+  const socialLinksList: { brand: SocialBrand; href: string; label: string; title: string }[] = [];
+  const seenHrefs = new Set<string>();
 
-  const otherLinksList = (
+  const pushSocialLink = (brand: SocialBrand, href: string | null, label: string, title?: string) => {
+    if (!href || seenHrefs.has(href)) return;
+    seenHrefs.add(href);
+    socialLinksList.push({ brand, href, label, title: title || label });
+  };
+
+  pushSocialLink(
+    'instagram',
+    buildNamedSocialHref(profile.social_links?.instagram, 'https://instagram.com'),
+    'Instagram',
+    profile.social_links?.instagram ? cleanDisplayUrl(profile.social_links.instagram) : 'Instagram'
+  );
+  pushSocialLink(
+    'linkedin',
+    buildNamedSocialHref(profile.social_links?.linkedin, 'https://linkedin.com', 'in'),
+    'LinkedIn'
+  );
+  pushSocialLink(
+    'x',
+    buildNamedSocialHref(profile.social_links?.twitter, 'https://x.com'),
+    'X'
+  );
+  pushSocialLink(
+    'facebook',
+    buildNamedSocialHref(profile.social_links?.facebook, 'https://facebook.com'),
+    'Facebook'
+  );
+
+  const websiteHref = getSafeHttpUrl(profile.portfolio_url || profile.social_links?.website);
+  pushSocialLink(
+    websiteHref ? detectSocialBrand(websiteHref, 'website') : 'website',
+    websiteHref,
+    'Website',
+    websiteHref ? cleanDisplayUrl(websiteHref) : 'Website'
+  );
+
+  if (profile.other_links) {
     profile.other_links
-      ? profile.other_links
-          .split(/[,\n]/)
-          .map((l) => l.trim())
-          .filter(Boolean)
-      : []
-  )
-    .map((raw) => ({ raw, href: getSafeHttpUrl(raw), label: cleanDisplayUrl(raw) }))
-    .filter((item): item is { raw: string; href: string; label: string } => Boolean(item.href));
+      .split(/[,\n]/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .forEach((raw) => {
+        const href = getSafeHttpUrl(raw);
+        if (!href) return;
+        const brand = detectSocialBrand(href, 'link');
+        pushSocialLink(brand, href, cleanDisplayUrl(href) || 'External link', cleanDisplayUrl(href));
+      });
+  }
 
   const dossierDocuments: {
     id: string;
@@ -239,7 +334,6 @@ export default function ProfileTabs({
     },
   ].filter((doc) => Boolean(doc.href));
 
-  const hasAnyLinks = Boolean(instagramLink || websiteHref || otherLinksList.length > 0);
   const locationLabel = [profile.location_city, profile.location_country].filter(Boolean).join(', ');
   const firstName = (profile.full_name || 'this artist').trim().split(' ')[0];
 
@@ -482,444 +576,260 @@ export default function ProfileTabs({
         </div>
       )}
 
-      {/* Tab Content: About the Creator (Aligned with ERAS Minimalist White + Cobalt Blue Theme) */}
+      {/* Tab Content: About (Unified Architectural Editorial Dossier) */}
       {activeTab === 'about' && (
-        <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-200">
-          {/* Editorial Intro & Studio Summary Strip */}
-          <div className="bg-white border border-[#E8E8E3] rounded-[24px] p-6 sm:p-8 shadow-[0_8px_30px_rgba(0,0,0,0.03)] flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F1F4FF] border border-[#D1E0FF] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#1345EE]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#1345EE]" />
-                <span>Creator Dossier</span>
-              </div>
-              <h2
-                className="century-heading text-2xl sm:text-3xl text-[#141413] tracking-tight leading-snug"
-                style={{
-                  fontFamily: "'Century Schoolbook', Century, Georgia, serif",
-                  fontStyle: 'italic',
-                  fontWeight: 500,
-                }}
-              >
-                About {profile.full_name}
-              </h2>
-              <p className="text-xs sm:text-sm text-[#6E6E69] font-normal">
-                {profile.primary_medium || 'Visual Artist'}
-                {locationLabel ? ` · ${locationLabel}` : ''}
-              </p>
-            </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-in fade-in duration-200">
+          {/* LEFT ZONE: Editorial Statement, Biography & Recognition (8 cols) */}
+          <div className="lg:col-span-8 bg-white border border-[#E8E8E3] rounded-[24px] p-6 sm:p-9 shadow-[0_6px_28px_rgba(0,0,0,0.03)] divide-y divide-[#F0F0EB]">
+            {/* 1. Artist Statement */}
+            {profile.artist_statement && (
+              <section className="pb-7 first:pt-0">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-[#6E6E69] uppercase mb-3">
+                  <Quote size={13} className="text-[#141413]" />
+                  <span>Artist Statement</span>
+                </div>
+                <blockquote
+                  className="century-heading text-lg sm:text-[21px] text-[#141413] leading-relaxed break-words"
+                  style={{
+                    fontFamily: "'Century Schoolbook', Century, Georgia, serif",
+                    fontStyle: 'italic',
+                    fontWeight: 500,
+                  }}
+                >
+                  &ldquo;{profile.artist_statement}&rdquo;
+                </blockquote>
+              </section>
+            )}
 
-            {/* Studio Key Metrics Capsules */}
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-              <div className="px-4 py-3 rounded-2xl bg-[#F8F8FA] border border-[#E8E8E3] text-center">
-                <p className="text-lg sm:text-xl font-semibold text-[#141413] tabular-nums">
-                  {artworks.length}
-                </p>
-                <p className="text-[10px] uppercase tracking-[0.1em] text-[#6E6E69] mt-0.5">
-                  {artworks.length === 1 ? 'Work' : 'Works'}
-                </p>
-              </div>
-              <div className="px-4 py-3 rounded-2xl bg-[#F8F8FA] border border-[#E8E8E3] text-center">
-                <p className="text-lg sm:text-xl font-semibold text-[#141413] tabular-nums">
-                  {collections.length}
-                </p>
-                <p className="text-[10px] uppercase tracking-[0.1em] text-[#6E6E69] mt-0.5">
-                  {collections.length === 1 ? 'Series' : 'Collections'}
-                </p>
-              </div>
-              <div className="px-4 py-3 rounded-2xl bg-[#F1F4FF]/70 border border-[#D1E0FF] text-center">
-                <p className="text-lg sm:text-xl font-semibold text-[#1345EE] tabular-nums">
-                  {profile.created_at ? new Date(profile.created_at).getFullYear() : awardsList.length}
-                </p>
-                <p className="text-[10px] uppercase tracking-[0.1em] text-[#082779] mt-0.5">
-                  {profile.created_at ? 'Joined' : 'Honors'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-            {/* LEFT COLUMN: Statement, Biography & Accolades */}
-            <div className="lg:col-span-8 flex flex-col gap-6">
-              {/* 1. Artist Statement */}
-              {profile.artist_statement && (
-                <section className="bg-white border border-[#E8E8E3] rounded-[24px] p-6 sm:p-8 shadow-[0_8px_30px_rgba(0,0,0,0.03)] relative overflow-hidden">
-                  <div
-                    className="absolute left-0 top-6 bottom-6 w-1 rounded-r-full"
-                    style={{
-                      background: 'linear-gradient(180deg, #082779 0%, #1345EE 62%, #458CFF 100%)',
-                    }}
-                    aria-hidden="true"
-                  />
-                  <div className="pl-3 sm:pl-4">
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-[#1345EE] uppercase">
-                        <Quote size={13} className="text-[#1345EE]" />
-                        <span>Artist Statement</span>
-                      </span>
-                    </div>
-                    <blockquote
-                      className="century-heading text-lg sm:text-[21px] text-[#141413] leading-relaxed"
-                      style={{
-                        fontFamily: "'Century Schoolbook', Century, Georgia, serif",
-                        fontStyle: 'italic',
-                        fontWeight: 500,
-                      }}
-                    >
-                      &ldquo;{profile.artist_statement}&rdquo;
-                    </blockquote>
-                  </div>
-                </section>
-              )}
-
-              {/* 2. Biography & Practice */}
-              {profile.about_me && (
-                <section className="bg-white border border-[#E8E8E3] rounded-[24px] p-6 sm:p-8 shadow-[0_8px_30px_rgba(0,0,0,0.03)]">
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3.5 border-b border-[#F0F0EB]">
-                    <h3 className="text-xs font-semibold tracking-[0.14em] text-[#6E6E69] uppercase">
-                      Biography & Practice
-                    </h3>
-                    {profile.primary_medium && (
-                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#F1F4FF] border border-[#D1E0FF] text-[11px] font-medium text-[#1345EE]">
-                        {profile.primary_medium}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-sm sm:text-[15px] text-[#2C2C2A] leading-[1.8] font-normal space-y-4">
-                    {profile.about_me.split(/\n\s*\n/).map((paragraph, idx) => (
-                      <p key={idx}>{paragraph.trim()}</p>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* 3. Exhibitions, Awards & Honors */}
-              {awardsList.length > 0 && (
-                <section className="bg-white border border-[#E8E8E3] rounded-[24px] p-6 sm:p-8 shadow-[0_8px_30px_rgba(0,0,0,0.03)]">
-                  <div className="flex items-center justify-between gap-3 mb-5 pb-3.5 border-b border-[#F0F0EB]">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-[#F1F4FF] border border-[#D1E0FF] flex items-center justify-center text-[#1345EE] shrink-0">
-                        <Award size={15} />
-                      </div>
-                      <h3 className="text-xs font-semibold tracking-[0.14em] text-[#6E6E69] uppercase">
-                        Exhibitions, Awards & Honors
-                      </h3>
-                    </div>
-                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F8F8FA] border border-[#E8E8E3] text-[#6E6E69] font-medium">
-                      {awardsList.length} {awardsList.length === 1 ? 'Recognition' : 'Recognitions'}
-                    </span>
-                  </div>
-
-                  <ol className="divide-y divide-[#F0F0EB]">
-                    {awardsList.map((item, idx) => (
-                      <li
-                        key={idx}
-                        className="py-3.5 first:pt-1 last:pb-1 flex items-start gap-3.5 group"
-                      >
-                        <span className="text-[11px] font-semibold text-[#1345EE] bg-[#F1F4FF] border border-[#D1E0FF] rounded-lg px-2 py-0.5 tabular-nums shrink-0 mt-0.5">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <p className="text-sm text-[#141413] leading-relaxed font-normal group-hover:text-[#082779] transition-colors">
-                          {item}
-                        </p>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              )}
-
-              {/* Empty state when creator hasn't added narrative yet */}
-              {!profile.about_me && !profile.artist_statement && awardsList.length === 0 && (
-                <section className="bg-white border border-[#E8E8E3] rounded-[24px] p-10 text-center shadow-[0_8px_30px_rgba(0,0,0,0.03)] space-y-3">
-                  <div className="w-11 h-11 rounded-2xl bg-[#F1F4FF] border border-[#D1E0FF] text-[#1345EE] flex items-center justify-center mx-auto">
-                    <Palette size={20} />
-                  </div>
-                  <p className="text-sm font-medium text-[#141413]">
-                    Creator biography coming soon
-                  </p>
-                  <p className="text-xs text-[#6E6E69] max-w-sm mx-auto">
-                    {isOwner
-                      ? 'Add your artist statement, practice biography, and exhibition honors to strengthen your public dossier.'
-                      : 'Browse selected works and curated collections while this creator updates their dossier.'}
-                  </p>
-                  {isOwner && (
-                    <div className="pt-2">
-                      <Link
-                        href="/profile"
-                        className="btn-premium-gradient-pill px-6 py-2.5 text-xs font-medium inline-flex items-center gap-1.5"
-                      >
-                        <Pencil size={13} />
-                        <span>Complete About Section</span>
-                      </Link>
-                    </div>
-                  )}
-                </section>
-              )}
-            </div>
-
-            {/* RIGHT SIDEBAR: Studio Details, Documents, Verified Links & Action Card */}
-            <aside className="lg:col-span-4 flex flex-col gap-6 w-full">
-              {/* 1. Studio & Practice */}
-              <div className="bg-white border border-[#E8E8E3] rounded-[24px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.03)] flex flex-col gap-5">
-                <h3 className="text-xs font-semibold tracking-[0.14em] text-[#6E6E69] uppercase pb-3 border-b border-[#F0F0EB]">
-                  Studio & Practice
-                </h3>
-
-                <div className="flex flex-col gap-4 text-xs">
-                  {locationLabel && (
-                    <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-[#F1F4FF] border border-[#D1E0FF] flex items-center justify-center text-[#1345EE] shrink-0">
-                        <MapPin size={14} />
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-[#6E6E69] font-normal">Studio Location</p>
-                        <p className="text-[#141413] font-medium mt-0.5">{locationLabel}</p>
-                      </div>
-                    </div>
-                  )}
-
+            {/* 2. Biography & Practice */}
+            {profile.about_me && (
+              <section className="py-7 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <h3 className="text-[11px] font-semibold tracking-[0.14em] text-[#6E6E69] uppercase">
+                    Biography & Practice
+                  </h3>
                   {profile.primary_medium && (
-                    <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-[#F1F4FF] border border-[#D1E0FF] flex items-center justify-center text-[#1345EE] shrink-0">
-                        <Palette size={14} />
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-[#6E6E69] font-normal">Primary Medium</p>
-                        <p className="text-[#141413] font-medium mt-0.5">{profile.primary_medium}</p>
-                      </div>
-                    </div>
+                    <span className="text-[11px] font-medium text-[#1345EE] bg-[#F1F4FF] border border-[#D1E0FF] px-2.5 py-0.5 rounded-full">
+                      {profile.primary_medium}
+                    </span>
                   )}
+                </div>
+                <div className="text-sm sm:text-[15px] text-[#2C2C2A] leading-[1.8] font-normal space-y-4 break-words">
+                  {profile.about_me.split(/\n\s*\n/).map((paragraph, idx) => (
+                    <p key={idx}>{paragraph.trim()}</p>
+                  ))}
+                </div>
+              </section>
+            )}
 
-                  {profile.created_at && (
-                    <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-[#F8F8FA] border border-[#E8E8E3] flex items-center justify-center text-[#141413] shrink-0">
-                        <Calendar size={14} />
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-[#6E6E69] font-normal">Member Since</p>
-                        <p className="text-[#141413] font-medium mt-0.5">
-                          {new Date(profile.created_at).getFullYear()}
-                        </p>
-                      </div>
-                    </div>
-                  )}
+            {/* 3. Exhibitions, Awards & Honors */}
+            {awardsList.length > 0 && (
+              <section className="py-7 first:pt-0 last:pb-0">
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <div className="flex items-center gap-2">
+                    <Award size={15} className="text-[#141413] shrink-0" />
+                    <h3 className="text-[11px] font-semibold tracking-[0.14em] text-[#6E6E69] uppercase">
+                      Exhibitions, Awards & Honors
+                    </h3>
+                  </div>
+                  <span className="text-[11px] text-[#6E6E69] font-medium tabular-nums">
+                    {awardsList.length} {awardsList.length === 1 ? 'Recognition' : 'Recognitions'}
+                  </span>
+                </div>
 
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-[#F8F8FA] border border-[#E8E8E3] flex items-center justify-center text-[#141413] shrink-0">
-                      <Layers size={14} />
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-[#6E6E69] font-normal">Archive Summary</p>
-                      <p className="text-[#141413] font-medium mt-0.5">
-                        {artworks.length} {artworks.length === 1 ? 'Artwork' : 'Artworks'}
-                        {collections.length > 0 &&
-                          ` · ${collections.length} ${collections.length === 1 ? 'Collection' : 'Collections'}`}
+                <ol className="space-y-3">
+                  {awardsList.map((item, idx) => (
+                    <li key={idx} className="flex items-baseline gap-3.5 group">
+                      <span className="text-[11px] font-semibold text-[#1345EE] tabular-nums shrink-0">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <p className="text-sm text-[#141413] leading-relaxed font-normal break-words">
+                        {item}
                       </p>
-                    </div>
-                  </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {/* Empty Narrative State */}
+            {!profile.about_me && !profile.artist_statement && awardsList.length === 0 && (
+              <section className="py-12 text-center space-y-3">
+                <div className="w-11 h-11 rounded-2xl bg-[#F4F4F1] border border-[#E8E8E3] text-[#141413] flex items-center justify-center mx-auto">
+                  <Palette size={20} />
                 </div>
-
-                {artFormsList.length > 0 && (
-                  <div className="pt-4 border-t border-[#F0F0EB]">
-                    <p className="text-[11px] text-[#6E6E69] font-semibold uppercase tracking-wider mb-2.5">
-                      Focus Disciplines
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {artFormsList.map((tag, idx) => (
-                        <span
-                          key={idx}
-                          className="category-pill-gradient-hover px-3 py-1 rounded-full bg-[#F7F7F5] border border-[#E8E8E3] text-[11px] font-normal text-[#141413]"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* 2. Documents & Dossier */}
-              {dossierDocuments.length > 0 && (
-                <div className="bg-white border border-[#E8E8E3] rounded-[24px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.03)] flex flex-col gap-4">
-                  <h3 className="text-xs font-semibold tracking-[0.14em] text-[#6E6E69] uppercase pb-3 border-b border-[#F0F0EB]">
-                    Documents & Dossier
-                  </h3>
-
-                  <div className="flex flex-col gap-2.5">
-                    {dossierDocuments.map((doc) => (
-                      <a
-                        key={doc.id}
-                        href={doc.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="card-gradient-border-hover flex items-center justify-between p-3 rounded-2xl cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-xl bg-[#F1F4FF] border border-[#D1E0FF] flex items-center justify-center text-[#1345EE] shrink-0">
-                            {doc.isExternalDrive ? <Globe size={15} /> : <FileText size={15} />}
-                          </div>
-                          <div className="truncate">
-                            <p className="text-xs font-medium text-[#141413] truncate">{doc.title}</p>
-                            <p className="text-[10px] text-[#6E6E69]">{doc.subtitle}</p>
-                          </div>
-                        </div>
-                        {doc.isExternalDrive ? (
-                          <ExternalLink
-                            size={14}
-                            className="text-[#6E6E69] group-hover:text-[#1345EE] transition-colors shrink-0 ml-2"
-                          />
-                        ) : (
-                          <Download
-                            size={14}
-                            className="text-[#6E6E69] group-hover:text-[#1345EE] transition-colors shrink-0 ml-2"
-                          />
-                        )}
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* 3. Online & Verified Links */}
-              {hasAnyLinks && (
-                <div className="bg-white border border-[#E8E8E3] rounded-[24px] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.03)] flex flex-col gap-3.5">
-                  <h3 className="text-xs font-semibold tracking-[0.14em] text-[#6E6E69] uppercase pb-3 border-b border-[#F0F0EB]">
-                    Online & Verified Links
-                  </h3>
-
-                  <div className="flex flex-col gap-1.5">
-                    {instagramLink && (
-                      <a
-                        href={instagramLink.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[#F7F7F5] transition-colors group text-xs text-[#141413]"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <InstagramIcon size={14} className="text-[#1345EE] shrink-0" />
-                          <span className="font-normal truncate">{instagramLink.label}</span>
-                        </div>
-                        <ExternalLink
-                          size={13}
-                          className="text-[#8A909D] group-hover:text-[#1345EE] transition-colors shrink-0 ml-2"
-                        />
-                      </a>
-                    )}
-
-                    {websiteHref && (
-                      <a
-                        href={websiteHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[#F7F7F5] transition-colors group text-xs text-[#141413]"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Globe size={14} className="text-[#1345EE] shrink-0" />
-                          <span className="font-normal truncate">{websiteLabel}</span>
-                        </div>
-                        <ExternalLink
-                          size={13}
-                          className="text-[#8A909D] group-hover:text-[#1345EE] transition-colors shrink-0 ml-2"
-                        />
-                      </a>
-                    )}
-
-                    {otherLinksList.map((link, idx) => (
-                      <a
-                        key={idx}
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[#F7F7F5] transition-colors group text-xs text-[#141413]"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <ExternalLink size={14} className="text-[#6E6E69] shrink-0" />
-                          <span className="font-normal truncate">{link.label}</span>
-                        </div>
-                        <ExternalLink
-                          size={13}
-                          className="text-[#8A909D] group-hover:text-[#1345EE] transition-colors shrink-0 ml-2"
-                        />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* 4. Action Card (Signature ERAS White + Blue Gradient Theme) */}
-              {isOwner ? (
-                <div className="bg-[#F8F9FC] border border-[#D1E0FF] rounded-[24px] p-6 shadow-2xs flex flex-col gap-3.5">
-                  <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#1345EE]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#1345EE]" />
-                    <span>Creator Preview</span>
-                  </div>
-                  <p className="text-xs text-[#6E6E69] leading-relaxed">
-                    Collectors and galleries see this About dossier when previewing your studio profile.
-                  </p>
-                  <div className="flex flex-col gap-2.5 pt-1">
+                <p className="text-sm font-medium text-[#141413]">
+                  Creator biography coming soon
+                </p>
+                <p className="text-xs text-[#6E6E69] max-w-sm mx-auto leading-relaxed">
+                  {isOwner
+                    ? 'Add your artist statement, practice biography, and exhibition honors to strengthen your public profile.'
+                    : 'Browse selected works and curated collections while this creator updates their dossier.'}
+                </p>
+                {isOwner && (
+                  <div className="pt-2">
                     <Link
                       href="/profile"
-                      className="btn-premium-gradient-pill w-full py-2.5 px-4 text-xs font-medium text-center gap-1.5"
+                      className="btn-premium-gradient-pill px-6 py-2.5 text-xs font-medium inline-flex items-center gap-1.5"
                     >
                       <Pencil size={13} />
-                      <span>Edit Profile Dossier</span>
-                    </Link>
-                    <Link
-                      href="/portfolio"
-                      className="btn-gradient-border-hover w-full py-2.5 px-4 rounded-full text-xs font-medium text-center flex items-center justify-center gap-1.5"
-                    >
-                      <span>Back to Portfolio</span>
+                      <span>Complete About Section</span>
                     </Link>
                   </div>
+                )}
+              </section>
+            )}
+          </div>
+
+          {/* RIGHT RAIL: Self-hugging compact studio card (4 cols) */}
+          <aside className="lg:col-span-4 bg-white border border-[#E8E8E3] rounded-[24px] p-5 shadow-[0_6px_28px_rgba(0,0,0,0.03)] flex flex-col gap-4">
+            {/* Studio Details Table */}
+            {(locationLabel || profile.primary_medium || profile.created_at) && (
+              <div>
+                <h3 className="text-[11px] font-semibold tracking-[0.14em] text-[#6E6E69] uppercase mb-2">
+                  Studio Overview
+                </h3>
+                <dl className="divide-y divide-[#F0F0EB] border-y border-[#F0F0EB] text-xs">
+                  {locationLabel && (
+                    <div className="py-2.5 flex items-center justify-between gap-3">
+                      <dt className="inline-flex items-center gap-2 text-[#6E6E69] shrink-0">
+                        <MapPin size={13} className="text-[#141413] shrink-0" />
+                        <span>Location</span>
+                      </dt>
+                      <dd className="font-medium text-[#141413] text-right truncate">{locationLabel}</dd>
+                    </div>
+                  )}
+                  {profile.primary_medium && (
+                    <div className="py-2.5 flex items-center justify-between gap-3">
+                      <dt className="inline-flex items-center gap-2 text-[#6E6E69] shrink-0">
+                        <Palette size={13} className="text-[#141413] shrink-0" />
+                        <span>Medium</span>
+                      </dt>
+                      <dd className="font-medium text-[#141413] text-right truncate">{profile.primary_medium}</dd>
+                    </div>
+                  )}
+                  {profile.created_at && (
+                    <div className="py-2.5 flex items-center justify-between gap-3">
+                      <dt className="inline-flex items-center gap-2 text-[#6E6E69] shrink-0">
+                        <Calendar size={13} className="text-[#141413] shrink-0" />
+                        <span>Joined</span>
+                      </dt>
+                      <dd className="font-medium text-[#141413] tabular-nums">
+                        {new Date(profile.created_at).getFullYear()}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            )}
+
+            {/* Focus Disciplines */}
+            {artFormsList.length > 0 && (
+              <div>
+                <h3 className="text-[11px] font-semibold tracking-[0.14em] text-[#6E6E69] uppercase mb-2">
+                  Focus Disciplines
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {artFormsList.map((tag, idx) => (
+                    <span
+                      key={idx}
+                      className="category-pill-gradient-hover px-3 py-1 rounded-full bg-[#FAFAFB] border border-[#E8E8E3] text-[11px] font-normal text-[#141413]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
                 </div>
-              ) : (
-                <div
-                  style={{
-                    background:
-                      'linear-gradient(#ffffff, #ffffff) padding-box, linear-gradient(90deg, #082779 0%, #1345EE 62%, #458CFF 100%) border-box',
-                    border: '1.5px solid transparent',
-                    boxShadow: '0px 10px 28px rgba(19, 69, 238, 0.08)',
-                  }}
-                  className="rounded-[24px] p-6 flex flex-col gap-3"
-                >
-                  <span className="text-[10px] font-semibold text-[#1345EE] uppercase tracking-[0.14em]">
-                    Acquisitions & Inquiries
-                  </span>
-                  <h4
-                    className="century-heading text-xl text-[#141413]"
-                    style={{
-                      fontFamily: "'Century Schoolbook', Century, Georgia, serif",
-                      fontStyle: 'italic',
-                      fontWeight: 500,
-                    }}
-                  >
-                    Interested in {firstName}&apos;s work?
-                  </h4>
-                  <p className="text-xs text-[#6E6E69] leading-relaxed font-normal">
-                    Explore available artworks to submit a private acquisition inquiry, commission request, or curatorial question.
-                  </p>
-                  <div className="flex flex-col gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => handleTabChange('works')}
-                      className="btn-premium-gradient-pill w-full py-2.5 px-4 text-xs font-medium cursor-pointer gap-1.5"
+              </div>
+            )}
+
+            {/* Documents & Dossier */}
+            {dossierDocuments.length > 0 && (
+              <div>
+                <h3 className="text-[11px] font-semibold tracking-[0.14em] text-[#6E6E69] uppercase mb-2">
+                  Documents & Dossier
+                </h3>
+                <div className="flex flex-col gap-2">
+                  {dossierDocuments.map((doc) => (
+                    <a
+                      key={doc.id}
+                      href={doc.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#E8E8E3] hover:border-[#1345EE] hover:bg-white transition-colors group"
                     >
-                      <span>View Selected Works</span>
-                      <ArrowRight size={13} />
-                    </button>
-                    {collections.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleTabChange('collection')}
-                        className="btn-gradient-border-hover w-full py-2.5 px-4 rounded-full text-xs font-medium cursor-pointer"
-                      >
-                        <span>Explore Collections</span>
-                      </button>
-                    )}
-                  </div>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-7 h-7 rounded-lg bg-[#F4F4F1] text-[#141413] flex items-center justify-center shrink-0">
+                          {doc.isExternalDrive ? <Globe size={14} /> : <FileText size={14} />}
+                        </span>
+                        <div className="truncate">
+                          <p className="text-xs font-medium text-[#141413] truncate group-hover:text-[#1345EE] transition-colors">
+                            {doc.title}
+                          </p>
+                          <p className="text-[10px] text-[#6E6E69]">{doc.subtitle}</p>
+                        </div>
+                      </div>
+                      {doc.isExternalDrive ? (
+                        <ExternalLink size={13} className="text-[#141413] group-hover:text-[#1345EE] shrink-0 ml-2" />
+                      ) : (
+                        <Download size={13} className="text-[#141413] group-hover:text-[#1345EE] shrink-0 ml-2" />
+                      )}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Social Media & Verified Links (Inline Brand Logos Only) */}
+            {socialLinksList.length > 0 && (
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#F0F0EB]">
+                <h3 className="text-[11px] font-semibold tracking-[0.14em] text-[#6E6E69] uppercase shrink-0">
+                  Links
+                </h3>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {socialLinksList.map((item, idx) => (
+                    <a
+                      key={`${item.href}-${idx}`}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={item.label}
+                      title={item.title}
+                      className="w-8 h-8 rounded-lg bg-[#FAFAFB] border border-[#E8E8E3] hover:border-[#1345EE] hover:bg-[#F1F4FF] hover:text-[#1345EE] text-[#141413] flex items-center justify-center transition-all"
+                    >
+                      <SocialBrandLogo brand={item.brand} />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Compact Footer Action */}
+            <div className="pt-3 border-t border-[#F0F0EB]">
+              {isOwner ? (
+                <Link
+                  href="/profile"
+                  className="btn-gradient-border-hover w-full py-2.5 px-4 rounded-full text-xs font-medium text-center flex items-center justify-center gap-1.5"
+                >
+                  <Pencil size={13} />
+                  <span>Edit Profile Details</span>
+                </Link>
+              ) : (
+                <div className="space-y-2.5">
+                  <p className="text-xs text-[#6E6E69] leading-relaxed">
+                    Interested in {firstName}&apos;s artworks or commissions?
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange('works')}
+                    className="btn-premium-gradient-pill w-full py-2.5 px-4 text-xs font-medium cursor-pointer gap-1.5"
+                  >
+                    <span>View Selected Works</span>
+                    <ArrowRight size={13} />
+                  </button>
                 </div>
               )}
-            </aside>
-          </div>
+            </div>
+          </aside>
         </div>
       )}
     </div>

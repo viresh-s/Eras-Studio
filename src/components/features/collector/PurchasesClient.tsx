@@ -320,7 +320,7 @@ export default function PurchasesClient({
                                 )}
                               </div>
                               <span
-                                className="text-[12px] sm:text-[13px] font-normal text-[#141413] group-hover:text-[#B8532F] transition-colors truncate"
+                                className="text-[12px] sm:text-[13px] font-normal text-[#141413] group-hover:text-[#1345EE] transition-colors truncate"
                                 style={{ fontFamily: "var(--font-poppins), 'Poppins', sans-serif" }}
                               >
                                 {acq.creatorName}
@@ -485,7 +485,7 @@ export default function PurchasesClient({
                               )}
                             </div>
                             <span
-                              className="text-[12px] sm:text-[13px] font-normal text-[#141413] group-hover:text-[#B8532F] transition-colors truncate"
+                              className="text-[12px] sm:text-[13px] font-normal text-[#141413] group-hover:text-[#1345EE] transition-colors truncate"
                               style={{ fontFamily: "var(--font-poppins), 'Poppins', sans-serif" }}
                             >
                               {acq.creatorName}
